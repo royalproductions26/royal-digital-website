@@ -697,7 +697,9 @@
     /* ROYAL DIGITAL SPOTLIGHT & CLIENT PORTFOLIOS */
     .spotlight-grid,.client-content-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
     .spotlight-card,.client-work-card{background:#151515;border:1px solid var(--line);padding:16px;border-radius:10px;overflow:hidden}
-    .spotlight-card iframe,.client-work-card iframe{width:100%;aspect-ratio:16/9;border:0;border-radius:7px;background:#000}
+    .spotlight-card > iframe,.client-work-card iframe{width:100%;aspect-ratio:16/9;border:0;border-radius:7px;background:#000}
+    .spotlight-card .instagram-embed-wrap{width:100%;overflow:hidden;border-radius:7px;background:#fff}
+    .spotlight-card .instagram-media{width:100%!important;max-width:100%!important;min-width:0!important;margin:0 auto!important}
     .spotlight-card h3,.client-work-card h3{font-size:17px;margin:12px 0 7px}
     .spotlight-card p,.client-work-card p{color:var(--muted);font-size:13px;line-height:1.6}
     .client-card-button{width:100%;font:inherit;text-align:center;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:inherit;background:#141414;border:1px solid var(--line);border-radius:9px;padding:18px;transition:.25s}
@@ -851,11 +853,10 @@
       .client-grid .client-card-button img { height: 70px; }
     }
 
-    /* Official Instagram embed: keep its generated iframe out of the generic 16:9 video rule. */
-    .client-work-card .instagram-embed-wrap { width: 100%; min-width: 0; overflow: hidden; border-radius: 8px; background: #fff; }
-    .client-work-card .instagram-embed-wrap blockquote.instagram-media { width: calc(100% - 2px) !important; min-width: 0 !important; max-width: 540px !important; margin: 0 auto !important; }
-    .client-work-card .instagram-embed-wrap iframe { display: block !important; width: 100% !important; max-width: 100% !important; min-width: 0 !important; height: 760px !important; max-height: none !important; aspect-ratio: auto !important; border: 0 !important; border-radius: 8px; background: #fff; }
-    @media (max-width: 700px) { .client-work-card .instagram-embed-wrap iframe { height: 760px !important; } }
+    /* Use Instagram's direct embed player endpoint instead of the embed.js blockquote transformer. */
+    .client-work-card .instagram-embed-wrap { width: 100%; overflow: hidden; border-radius: 8px; background: #fff; }
+    .client-work-card .instagram-embed-frame { display: block; width: 100%; height: 760px; max-height: 82vh; min-height: 620px; aspect-ratio: auto; border: 0; border-radius: 8px; background: #fff; }
+    @media (max-width: 700px) { .client-work-card .instagram-embed-frame { height: 760px; max-height: 78vh; min-height: 600px; } }
 
   </style>
 </head>
@@ -1288,7 +1289,8 @@
         return 'https://www.instagram.com/' + parts[0] + '/' + encodeURIComponent(parts[1]) + '/';
       } catch (e) { return ''; }
     }
-    // Official Instagram embed.js loader for dynamically-created portfolio blockquotes.
+    // Instagram embed loader: wait for the single shared script to finish loading,
+    // then process newly-rendered blockquotes after the carousel has laid them out.
     let instagramScriptPromise = null;
     let instagramProcessTimer = null;
 
@@ -1298,47 +1300,37 @@
 
       instagramScriptPromise = new Promise((resolve, reject) => {
         let script = document.getElementById('instagram-embed-script');
-        if (script && script.dataset.loaded === 'true' && window.instgrm && window.instgrm.Embeds) {
-          resolve();
-          return;
-        }
         if (!script) {
           script = document.createElement('script');
           script.id = 'instagram-embed-script';
           script.async = true;
           script.src = 'https://www.instagram.com/embed.js';
         }
-        const onLoad = () => {
-          script.dataset.loaded = 'true';
-          if (window.instgrm && window.instgrm.Embeds) resolve();
-          else reject(new Error('Instagram embed script loaded without the Embeds API'));
-        };
-        const onError = () => reject(new Error('Instagram embed script failed to load'));
-        script.addEventListener('load', onLoad, { once: true });
-        script.addEventListener('error', onError, { once: true });
-        if (!script.isConnected) document.head.appendChild(script);
-      }).catch(error => {
-        instagramScriptPromise = null;
-        throw error;
+        script.addEventListener('load', resolve, { once: true });
+        script.addEventListener('error', reject, { once: true });
+        if (!script.isConnected) document.body.appendChild(script);
+        // Handle the case where the script finished between the initial check and listener setup.
+        if (window.instgrm && window.instgrm.Embeds) resolve();
       });
       return instagramScriptPromise;
     }
 
     function loadInstagramEmbeds() {
-      const pendingEmbeds = document.querySelectorAll('#clientContentGrid blockquote.instagram-media:not([data-instgrm-processed])');
-      if (!pendingEmbeds.length) return;
+      if (!document.querySelector('.instagram-media')) return;
       ensureInstagramScript().then(() => {
         const process = () => {
-          if (!window.instgrm || !window.instgrm.Embeds) return;
-          try { window.instgrm.Embeds.process(); }
-          catch (error) { console.warn('Instagram embed processing error:', error); }
+          if (window.instgrm && window.instgrm.Embeds) {
+            try { window.instgrm.Embeds.process(); }
+            catch (error) { console.warn('Instagram embed processing error:', error); }
+          }
         };
+        // Process after DOM insertion and again after the horizontal carousel settles.
         requestAnimationFrame(() => {
           process();
           clearTimeout(instagramProcessTimer);
-          instagramProcessTimer = setTimeout(process, 700);
+          instagramProcessTimer = setTimeout(process, 500);
         });
-      }).catch(error => console.warn('Instagram embed initialization error:', error));
+      }).catch(error => console.warn('Instagram embed script failed to load:', error));
     }
 
     // ROYAL DIGITAL SPOTLIGHT
@@ -1346,15 +1338,18 @@
       const grid = document.getElementById('spotlightGrid');
       try {
         const { data, error } = await supabaseClient.from('spotlight_items')
-          .select('id,title,content_type,description,youtube_url,video_file_url,is_published,created_at')
+          .select('id,title,content_type,description,youtube_url,video_file_url,instagram_url,is_published,created_at')
           .eq('is_published', true).eq('is_highlight', false).order('created_at', { ascending: false });
         if (error) throw error;
         if (!data || !data.length) { grid.innerHTML = '<p class="muted">Behind-the-scenes, shoot moments and studio updates will appear here soon.</p>'; return; }
         grid.innerHTML = data.map(item => {
+          const instagram = item.content_type === 'video' ? instagramPermalink(item.instagram_url) : '';
           const embed = item.content_type === 'video' ? youtubeEmbed(item.youtube_url) : '';
-          const media = item.content_type === 'video' && item.video_file_url ? `<video controls playsinline preload="metadata" style="width:100%;aspect-ratio:16/9;object-fit:contain;background:#000;border-radius:7px"><source src="${safeMediaURL(item.video_file_url)}"></video>` : (embed ? `<iframe src="${embed}" title="${escapeHTML(item.title || 'Royal Digital video')}" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>` : '');
-          return `<article class="spotlight-card">${media}<small class="gold">${escapeHTML(item.content_type === 'video' ? 'Royal Digital Video' : 'Announcement')}</small><h3>${escapeHTML(item.title || 'Royal Digital Update')}</h3>${item.description ? `<p>${escapeHTML(item.description)}</p>` : ''}</article>`;
+          const instagramBlock = instagram ? `<div class="instagram-embed-wrap"><blockquote class="instagram-media" data-instgrm-permalink="${instagram}" data-instgrm-version="14" style="background:#fff;border:0;border-radius:7px;margin:0 auto;max-width:540px;min-width:0;padding:0;width:100%"><a href="${instagram}" target="_blank" rel="noopener">View this post on Instagram</a></blockquote></div>` : '';
+          const media = instagramBlock || (item.content_type === 'video' && item.video_file_url ? `<video controls playsinline preload="metadata" style="width:100%;aspect-ratio:16/9;object-fit:contain;background:#000;border-radius:7px"><source src="${safeMediaURL(item.video_file_url)}"></video>` : (embed ? `<iframe src="${embed}" title="${escapeHTML(item.title || 'Royal Digital video')}" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>` : ''));
+          return `<article class="spotlight-card">${media}<small class="gold">${escapeHTML(instagram ? 'Instagram Reel' : item.content_type === 'video' ? 'Royal Digital Video' : 'Announcement')}</small><h3>${escapeHTML(item.title || 'Royal Digital Update')}</h3>${item.description ? `<p>${escapeHTML(item.description)}</p>` : ''}</article>`;
         }).join('');
+        if (grid.querySelector('.instagram-media')) loadInstagramEmbeds();
       } catch (error) { console.error('Spotlight loading error:', error); grid.innerHTML = '<p class="muted">Royal Digital Spotlight is temporarily unavailable.</p>'; }
     }
 
@@ -1477,7 +1472,7 @@
           const instagram = instagramPermalink(item.instagram_url);
           const media = activeClientContent === 'video' ? (safeMediaURL(item.video_file_url) || youtubeEmbed(item.youtube_url)) : safeMediaURL(item.image_url);
           if(!media && !instagram) return '';
-          const instagramBlock = instagram ? `<div class="instagram-embed-wrap"><blockquote class="instagram-media" data-instgrm-permalink="${escapeHTML(instagram)}" data-instgrm-version="14" style="background:#fff;border:0;border-radius:8px;box-shadow:none;margin:0 auto;max-width:540px;min-width:0;padding:0;width:calc(100% - 2px);"><a href="${escapeHTML(instagram)}" target="_blank" rel="noopener">View this post on Instagram</a></blockquote></div>` : '';
+          const instagramBlock = instagram ? `<div class="instagram-embed-wrap"><iframe class="instagram-embed-frame" src="${escapeHTML(instagram)}embed/" title="${escapeHTML(item.title || 'Instagram Reel')}" loading="lazy" allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>` : '';
           const mediaBlock = activeClientContent === 'video' ? (item.video_file_url ? `<video controls playsinline preload="metadata" style="width:100%;aspect-ratio:16/9;object-fit:contain;background:#000;border-radius:7px"><source src="${media}"></video>` : (item.youtube_url ? `<iframe src="${media}" title="${escapeHTML(item.title || 'Client video')}" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>` : '')) : (item.image_url ? `<img src="${media}" alt="${escapeHTML(item.title || 'Client creative')}" loading="lazy">` : '');
           const renderedMedia = activeClientContent === 'video' ? (mediaBlock || instagramBlock) : (instagramBlock || mediaBlock);
           const sourceLabel = activeClientContent === 'video' ? (item.video_file_url ? 'Website Video' : item.youtube_url ? 'YouTube Video' : instagram ? 'Instagram Embed' : 'Video') : (instagram ? 'Instagram Post' : 'Creative Post');
