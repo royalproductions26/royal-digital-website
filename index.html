@@ -1478,10 +1478,23 @@
           const instagram = instagramPermalink(item.instagram_url);
           const media = activeClientContent === 'video' ? (safeMediaURL(item.video_file_url) || youtubeEmbed(item.youtube_url)) : safeMediaURL(item.image_url);
           if(!media && !instagram) return '';
-          const instagramBlock = instagram ? `<div class="instagram-embed-wrap"><blockquote class="instagram-media" data-instgrm-permalink="${escapeHTML(instagram)}" data-instgrm-version="14" style="background:#fff;border:0;border-radius:8px;margin:0 auto;max-width:540px;min-width:280px;padding:0;width:100%"><a href="${escapeHTML(instagram)}" target="_blank" rel="noopener">View this post on Instagram</a></blockquote></div>` : '';
+
+          // Direct iframe embed for Instagram Reels (more reliable than blockquote)
+          let instagramBlock = '';
+          if (instagram) {
+            const isReel = instagram.includes('/reel/');
+            if (isReel) {
+              const shortcode = instagram.split('/reel/')[1]?.replace(/\/$/, '') || '';
+              const embedSrc = shortcode ? `https://www.instagram.com/reel/${encodeURIComponent(shortcode)}/embed` : '';
+              instagramBlock = embedSrc ? `<iframe src="${escapeHTML(embedSrc)}" title="${escapeHTML(item.title || 'Instagram Reel')}" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen style="width:100%;aspect-ratio:9/16;max-height:540px;border:0;border-radius:8px;background:#000;"></iframe>` : '';
+            } else {
+              instagramBlock = `<div class="instagram-embed-wrap"><blockquote class="instagram-media" data-instgrm-permalink="${escapeHTML(instagram)}" data-instgrm-version="14" style="background:#fff;border:0;border-radius:8px;margin:0 auto;max-width:540px;min-width:280px;padding:0;width:100%"><a href="${escapeHTML(instagram)}" target="_blank" rel="noopener">View this post on Instagram</a></blockquote></div>`;
+            }
+          }
+
           const mediaBlock = activeClientContent === 'video' ? (item.video_file_url ? `<video controls playsinline preload="metadata" style="width:100%;aspect-ratio:16/9;object-fit:contain;background:#000;border-radius:7px"><source src="${media}"></video>` : (item.youtube_url ? `<iframe src="${media}" title="${escapeHTML(item.title || 'Client video')}" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>` : '')) : (item.image_url ? `<img src="${media}" alt="${escapeHTML(item.title || 'Client creative')}" loading="lazy">` : '');
           const renderedMedia = activeClientContent === 'video' ? (mediaBlock || instagramBlock) : (instagramBlock || mediaBlock);
-          const sourceLabel = activeClientContent === 'video' ? (item.video_file_url ? 'Website Video' : item.youtube_url ? 'YouTube Video' : instagram ? 'Instagram Embed' : 'Video') : (instagram ? 'Instagram Post' : 'Creative Post');
+          const sourceLabel = activeClientContent === 'video' ? (item.video_file_url ? 'Website Video' : item.youtube_url ? 'YouTube Video' : instagram ? 'Instagram Reel' : 'Video') : (instagram ? 'Instagram Post' : 'Creative Post');
           return `<article class="client-work-card">${renderedMedia}<div class="work-kind">${sourceLabel}</div>${item.title ? `<h3>${escapeHTML(item.title)}</h3>` : ''}${item.description ? `<p>${escapeHTML(item.description)}</p>` : ''}</article>`;
         }).join('') || `<p class="muted">No ${activeClientContent === 'video' ? 'videos' : 'posts'} available.</p>`;
         if(grid.querySelector('.instagram-media')) loadInstagramEmbeds();
