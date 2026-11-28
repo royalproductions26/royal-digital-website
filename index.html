@@ -1282,9 +1282,11 @@
         return 'https://www.instagram.com/' + parts[0] + '/' + encodeURIComponent(parts[1]) + '/';
       } catch (e) { return ''; }
     }
-    // Instagram embed loader: initialize the shared script once, then retry each
-    // still-unprocessed embed after the carousel has had time to lay out.
+    // Instagram embed loader: wait for the single shared script to finish loading,
+    // then process newly-rendered blockquotes after the carousel has laid them out.
     let instagramScriptPromise = null;
+    let instagramProcessTimer = null;
+    let instagramObserver = null;
 
     function ensureInstagramScript() {
       if (window.instgrm && window.instgrm.Embeds) return Promise.resolve();
@@ -1292,43 +1294,18 @@
 
       instagramScriptPromise = new Promise((resolve, reject) => {
         let script = document.getElementById('instagram-embed-script');
-        let settled = false;
-        let pollTimer = null;
-        let timeoutTimer = null;
-        const finish = (error) => {
-          if (settled) return;
-          if (!error && !(window.instgrm && window.instgrm.Embeds)) return;
-          settled = true;
-          clearInterval(pollTimer);
-          clearTimeout(timeoutTimer);
-          if (error) reject(error); else resolve();
-        };
-        const checkReady = () => {
-          if (window.instgrm && window.instgrm.Embeds) finish();
-        };
-
         if (!script) {
           script = document.createElement('script');
           script.id = 'instagram-embed-script';
           script.async = true;
           script.src = 'https://www.instagram.com/embed.js';
         }
-        script.addEventListener('load', checkReady, { once: true });
-        script.addEventListener('error', () => finish(new Error('Instagram embed script failed to load')), { once: true });
-        pollTimer = setInterval(checkReady, 100);
-        timeoutTimer = setTimeout(() => finish(new Error('Instagram embed script timed out')), 12000);
+        script.addEventListener('load', resolve, { once: true });
+        script.addEventListener('error', reject, { once: true });
         if (!script.isConnected) document.body.appendChild(script);
-        checkReady();
-      }).catch(error => {
-        instagramScriptPromise = null;
-        throw error;
+        if (window.instgrm && window.instgrm.Embeds) resolve();
       });
       return instagramScriptPromise;
-    }
-
-    function instagramEmbedIsReady(wrapper) {
-      // Instagram replaces the source blockquote with its own iframe when ready.
-      return !!(wrapper && (wrapper.querySelector('iframe') || !wrapper.querySelector('blockquote.instagram-media')));
     }
 
     function processInstagramEmbeds() {
@@ -1339,42 +1316,30 @@
     }
 
     function loadInstagramEmbeds() {
-      const wrappers = Array.from(document.querySelectorAll('#clientContentGrid .instagram-embed-wrap'));
-      const pending = wrappers.filter(wrapper => !instagramEmbedIsReady(wrapper) && wrapper.dataset.rdRetryScheduled !== '1');
-      if (!pending.length) return;
-
+      if (!document.querySelector('.instagram-media')) return;
       ensureInstagramScript().then(() => {
-        pending.forEach(wrapper => { wrapper.dataset.rdRetryScheduled = '1'; });
-        // First pass after DOM insertion/layout, followed by per-embed retries.
-        requestAnimationFrame(() => {
-          processInstagramEmbeds();
-          pending.forEach(wrapper => {
-            [900, 2200, 4500, 8000].forEach((delay, index) => {
-              setTimeout(() => {
-                if (!wrapperIsCurrent(wrapper)) return;
-                if (instagramEmbedIsReady(wrapper)) {
-                  wrapper.dataset.rdRetryScheduled = '0';
-                  return;
-                }
-                processInstagramEmbeds();
-                if (index === 3) {
-                  wrapper.dataset.rdRetryScheduled = '0';
-                  if (!instagramEmbedIsReady(wrapper)) {
-                    console.warn('Instagram embed did not initialize; Instagram may be withholding this embed:', wrapper.querySelector('blockquote.instagram-media')?.getAttribute('data-instgrm-permalink'));
-                  }
-                }
-              }, delay);
-            });
-          });
+        // Process immediately, then retry several times while the carousel settles.
+        processInstagramEmbeds();
+        clearTimeout(instagramProcessTimer);
+        const delays = [300, 800, 1500, 2500];
+        delays.forEach((ms, i) => {
+          instagramProcessTimer = setTimeout(processInstagramEmbeds, ms);
         });
-      }).catch(error => {
-        pending.forEach(wrapper => { wrapper.dataset.rdRetryScheduled = '0'; });
-        console.warn('Instagram embed script unavailable:', error);
-      });
-    }
 
-    function wrapperIsCurrent(wrapper) {
-      return !!(wrapper && wrapper.isConnected && document.getElementById('clientContentGrid')?.contains(wrapper));
+        // Also re-process when a card scrolls into view inside the carousel.
+        if (!instagramObserver && 'IntersectionObserver' in window) {
+          instagramObserver = new IntersectionObserver((entries) => {
+            if (entries.some(e => e.isIntersecting)) {
+              processInstagramEmbeds();
+            }
+          }, { root: document.getElementById('clientContentGrid'), rootMargin: '50px', threshold: 0.1 });
+        }
+        if (instagramObserver) {
+          document.querySelectorAll('.instagram-media').forEach(el => {
+            instagramObserver.observe(el.closest('.client-work-card') || el);
+          });
+        }
+      }).catch(error => console.warn('Instagram embed script failed to load:', error));
     }
 
     // ROYAL DIGITAL SPOTLIGHT
