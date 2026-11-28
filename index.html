@@ -1282,14 +1282,48 @@
         return 'https://www.instagram.com/' + parts[0] + '/' + encodeURIComponent(parts[1]) + '/';
       } catch (e) { return ''; }
     }
+    // Instagram embed loader: wait for the single shared script to finish loading,
+    // then process newly-rendered blockquotes after the carousel has laid them out.
+    let instagramScriptPromise = null;
+    let instagramProcessTimer = null;
+
+    function ensureInstagramScript() {
+      if (window.instgrm && window.instgrm.Embeds) return Promise.resolve();
+      if (instagramScriptPromise) return instagramScriptPromise;
+
+      instagramScriptPromise = new Promise((resolve, reject) => {
+        let script = document.getElementById('instagram-embed-script');
+        if (!script) {
+          script = document.createElement('script');
+          script.id = 'instagram-embed-script';
+          script.async = true;
+          script.src = 'https://www.instagram.com/embed.js';
+        }
+        script.addEventListener('load', resolve, { once: true });
+        script.addEventListener('error', reject, { once: true });
+        if (!script.isConnected) document.body.appendChild(script);
+        // Handle the case where the script finished between the initial check and listener setup.
+        if (window.instgrm && window.instgrm.Embeds) resolve();
+      });
+      return instagramScriptPromise;
+    }
+
     function loadInstagramEmbeds() {
-      if (window.instgrm && window.instgrm.Embeds) { window.instgrm.Embeds.process(); return; }
-      if (document.getElementById('instagram-embed-script')) return;
-      const script = document.createElement('script');
-      script.id = 'instagram-embed-script'; script.async = true;
-      script.src = 'https://www.instagram.com/embed.js';
-      script.onload = () => { if (window.instgrm && window.instgrm.Embeds) window.instgrm.Embeds.process(); };
-      document.body.appendChild(script);
+      if (!document.querySelector('.instagram-media')) return;
+      ensureInstagramScript().then(() => {
+        const process = () => {
+          if (window.instgrm && window.instgrm.Embeds) {
+            try { window.instgrm.Embeds.process(); }
+            catch (error) { console.warn('Instagram embed processing error:', error); }
+          }
+        };
+        // Process after DOM insertion and again after the horizontal carousel settles.
+        requestAnimationFrame(() => {
+          process();
+          clearTimeout(instagramProcessTimer);
+          instagramProcessTimer = setTimeout(process, 500);
+        });
+      }).catch(error => console.warn('Instagram embed script failed to load:', error));
     }
 
     // ROYAL DIGITAL SPOTLIGHT
@@ -1440,6 +1474,13 @@
     document.getElementById('clientGrid').addEventListener('click',function(e){const card=e.target.closest('[data-client-id]');if(card)openClientPortfolio(card.dataset.clientId,card.dataset.clientName);});
     document.getElementById('backToClients').addEventListener('click',function(){document.getElementById('clientPortfolio').hidden=true;document.getElementById('clients').hidden=false;document.getElementById('clients').scrollIntoView({behavior:'smooth',block:'start'});});
     document.querySelectorAll('.portfolio-tab').forEach(button=>button.addEventListener('click',function(){activeClientContent=this.dataset.content;document.querySelectorAll('.portfolio-tab').forEach(b=>b.classList.toggle('active',b===this));loadClientContent();}));
+    // Re-run Instagram's embed processor after the user swipes the portfolio carousel.
+    let instagramSwipeTimer = null;
+    document.getElementById('clientContentGrid').addEventListener('scroll', function(){
+      if (!this.querySelector('.instagram-media')) return;
+      clearTimeout(instagramSwipeTimer);
+      instagramSwipeTimer = setTimeout(loadInstagramEmbeds, 220);
+    }, { passive: true });
 
     // LOAD ACTIVE PACKAGES FROM SUPABASE
     async function loadPackages() {
