@@ -692,7 +692,7 @@
   <header>
     <div class="container navbar">
       <a class="header-logo" href="#home">
-        <img src="logo-gold.png" alt="Royal Digital">
+        <img src="logo-gold.jpg" alt="Royal Digital">
       </a>
 
       <button class="menu-toggle" id="menuToggle" aria-label="Open menu">☰</button>
@@ -1087,7 +1087,7 @@
     }
 
     // YOUTUBE EMBED HELPER
-    function youtubeEmbed(url) {
+    function youtubeEmbed(url, autoplay = false) {
       if (!url) return '';
       try {
         const u = new URL(url);
@@ -1095,7 +1095,8 @@
         if (u.hostname.includes('youtu.be')) id = u.pathname.split('/').filter(Boolean)[0] || '';
         else if (u.hostname.includes('youtube.com')) id = u.searchParams.get('v') || u.pathname.split('/').filter(Boolean).pop() || '';
         if (!/^[a-zA-Z0-9_-]{6,}$/.test(id)) return '';
-        return 'https://www.youtube-nocookie.com/embed/' + encodeURIComponent(id);
+        const params = autoplay ? '?autoplay=1&mute=1&playsinline=1' : '';
+        return 'https://www.youtube-nocookie.com/embed/' + encodeURIComponent(id) + params;
       } catch (e) { return ''; }
     }
 
@@ -1193,13 +1194,14 @@
           const slide=document.createElement('div');
           slide.className='rd-promo-slide'+(i===0?' active':'');
 
-          const youtubeSrc=item.media_source==='youtube' ? youtubeEmbed(item.youtube_url) : '';
+          // Promo-slider YouTube videos autoplay muted; other site embeds remain manual-play.
+          const youtubeSrc=item.media_source==='youtube' ? youtubeEmbed(item.youtube_url, true) : '';
           if(youtubeSrc){
             const frame=document.createElement('iframe');
             frame.dataset.src=youtubeSrc;
             frame.title=item.title||'Royal Digital promo video';
             frame.loading='lazy';
-            frame.allow='accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
+            frame.allow='autoplay; accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
             frame.allowFullscreen=true;
             slide.appendChild(frame);
           }else{
