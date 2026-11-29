@@ -641,12 +641,42 @@
       flex-direction: column;
       align-items: flex-start;
       min-height: 100%;
-      padding: 30px 27px;
+      padding: 0 0 26px;
       background: linear-gradient(145deg, #151515, #0f0f0f);
       border: 1px solid var(--line);
-      border-radius: 8px;
-      transition: transform .25s ease, border-color .25s ease;
+      border-radius: 10px;
+      overflow: hidden;
+      transition: transform .25s ease, border-color .25s ease, box-shadow .25s ease;
     }
+    .additional-service-card:hover {
+      transform: translateY(-6px);
+      border-color: var(--gold);
+      box-shadow: 0 14px 38px rgba(0,0,0,.38);
+    }
+    .additional-service-visual {
+      position: relative;
+      width: 100%;
+      height: 205px;
+      overflow: hidden;
+      background: #080808;
+      border-bottom: 1px solid rgba(212,175,55,.28);
+    }
+    .additional-service-visual img {
+      width: 100%; height: 100%; display: block; object-fit: cover;
+      opacity: .82; transition: transform .5s ease, opacity .5s ease;
+    }
+    .additional-service-card:hover .additional-service-visual img { transform: scale(1.06); opacity: 1; }
+    .additional-service-visual::after {
+      content: ''; position: absolute; inset: 0;
+      background: linear-gradient(180deg, rgba(0,0,0,.03) 25%, rgba(0,0,0,.78) 100%);
+      pointer-events: none;
+    }
+    .additional-service-visual-label {
+      position: absolute; z-index: 1; left: 20px; bottom: 16px;
+      color: #f3d77b; font-size: 10px; font-weight: 800;
+      letter-spacing: 2px; text-transform: uppercase;
+    }
+    .additional-service-body { padding: 24px 27px 0; display: flex; flex-direction: column; align-items: flex-start; flex: 1; width: 100%; box-sizing: border-box; }
     .additional-service-card:hover {
       transform: translateY(-5px);
       border-color: var(--gold);
@@ -656,7 +686,7 @@
       font-size: 12px;
       font-weight: 700;
       letter-spacing: 2px;
-      margin-bottom: 20px;
+      margin-bottom: 14px;
     }
     .additional-service-card h3 {
       font-size: 20px;
@@ -691,6 +721,7 @@
     @media (max-width: 700px) {
       .additional-services-section { padding: 65px 0 70px; }
       .additional-services-grid { grid-template-columns: 1fr; }
+      .additional-service-visual { height: 220px; }
     }
 
     /* RESPONSIVE */
@@ -894,27 +925,45 @@
 
       <div class="additional-services-grid">
         <article class="additional-service-card">
-          <div class="additional-service-number">01 / AERIAL</div>
-          <h3>Drone Shoot</h3>
-          <p>Professional aerial photography, cinematic drone videography and FPV shots for businesses, events, properties and promotional projects.</p>
-          <div class="additional-service-price">Pricing: As per requirement</div>
-          <a class="btn-outline" href="#contact">Get a Quote ↗</a>
+          <div class="additional-service-visual">
+            <img src="https://images.unsplash.com/photo-1473968512647-3e447244af8f?auto=format&amp;fit=crop&amp;w=1000&amp;q=85" alt="Professional camera drone flying for aerial photography" loading="lazy">
+            <span class="additional-service-visual-label">Aerial • FPV • Cinematic</span>
+          </div>
+          <div class="additional-service-body">
+            <div class="additional-service-number">01 / AERIAL</div>
+            <h3>Drone Shoot</h3>
+            <p>Professional aerial photography, cinematic drone videography and FPV shots for businesses, events, properties and promotional projects.</p>
+            <div class="additional-service-price">Pricing: As per requirement</div>
+            <a class="btn-outline" href="#contact">Get a Quote ↗</a>
+          </div>
         </article>
 
         <article class="additional-service-card">
-          <div class="additional-service-number">02 / INFLUENCER</div>
-          <h3>Influencer Collaboration</h3>
-          <p>Influencer sourcing, coordination and brand promotional collaborations planned around your campaign goals and target audience.</p>
-          <div class="additional-service-price">Pricing: As per requirement</div>
-          <a class="btn-outline" href="#contact">Get a Quote ↗</a>
+          <div class="additional-service-visual">
+            <img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&amp;fit=crop&amp;w=1000&amp;q=85" alt="Content creator and influencer portrait for brand collaboration" loading="lazy">
+            <span class="additional-service-visual-label">Creators • Reach • Campaigns</span>
+          </div>
+          <div class="additional-service-body">
+            <div class="additional-service-number">02 / INFLUENCER</div>
+            <h3>Influencer Collaboration</h3>
+            <p>Influencer sourcing, coordination and brand promotional collaborations planned around your campaign goals and target audience.</p>
+            <div class="additional-service-price">Pricing: As per requirement</div>
+            <a class="btn-outline" href="#contact">Get a Quote ↗</a>
+          </div>
         </article>
 
         <article class="additional-service-card">
-          <div class="additional-service-number">03 / WEB</div>
-          <h3>Website Designing &amp; Maintenance</h3>
-          <p>Professional website design and development, responsive layouts, customization, content updates and ongoing website maintenance.</p>
-          <div class="additional-service-price">Pricing: As per requirement</div>
-          <a class="btn-outline" href="#contact">Get a Quote ↗</a>
+          <div class="additional-service-visual">
+            <img src="https://images.unsplash.com/photo-1498050108023-c5249f4df085?auto=format&amp;fit=crop&amp;w=1000&amp;q=85" alt="Modern website design and development on a laptop" loading="lazy">
+            <span class="additional-service-visual-label">Design • Development • Support</span>
+          </div>
+          <div class="additional-service-body">
+            <div class="additional-service-number">03 / WEB</div>
+            <h3>Website Designing &amp; Maintenance</h3>
+            <p>Professional website design and development, responsive layouts, customization, content updates and ongoing website maintenance.</p>
+            <div class="additional-service-price">Pricing: As per requirement</div>
+            <a class="btn-outline" href="#contact">Get a Quote ↗</a>
+          </div>
         </article>
       </div>
 
