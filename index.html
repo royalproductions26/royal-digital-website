@@ -30,11 +30,41 @@
 
     html { scroll-behavior: smooth; }
 
+    html {
+      background: #080808;
+      position: relative;
+      min-height: 100%;
+    }
+
+    /* Fixed watermark attached to the viewport, not the scrolling page */
+    html::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      background-image: url("royal-full-logo.png");
+      background-repeat: no-repeat;
+      background-position: center center;
+      background-size: min(58vw, 62vh, 560px) auto;
+      opacity: .13;
+    }
+
     body {
-      background: var(--bg);
+      background: transparent;
       color: var(--white);
       font-family: 'DM Sans', sans-serif;
       line-height: 1.7;
+      position: relative;
+      z-index: 1;
+      min-height: 100vh;
+    }
+
+    @media (max-width: 700px) {
+      html::before {
+        background-size: min(82vw, 48vh, 420px) auto;
+        opacity: .12;
+      }
     }
 
     a { color: inherit; text-decoration: none; }
@@ -233,6 +263,9 @@
 
     /* SERVICES */
 
+    .services-pricing-link { margin-top:14px; font-size:13px; }
+    .services-pricing-link a { color:var(--gold); border-bottom:1px solid rgba(214,173,96,.45); padding-bottom:3px; }
+
     .services-grid {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
@@ -388,21 +421,100 @@
 
     /* PRICING */
 
-    .pricing-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 18px;
+    .pricing-grid { display:block; position:relative; }
+    .package-group { position:relative; margin:0 0 48px; padding:24px; border:1px solid rgba(212,175,55,.22); border-radius:20px; background:radial-gradient(ellipse at 8% 0%,rgba(212,175,55,.10),transparent 42%),linear-gradient(145deg,#111 0%,#090909 72%); box-shadow:0 18px 45px rgba(0,0,0,.28),inset 0 1px rgba(255,255,255,.035); overflow:hidden; }
+    .package-group:before { content:""; position:absolute; top:0; left:24px; width:76px; height:2px; background:linear-gradient(90deg,var(--gold),transparent); }
+    .package-group-heading { display:flex; align-items:center; gap:14px; margin:0 0 22px; }
+    .package-group-index { display:grid; place-items:center; width:42px; height:42px; flex:0 0 42px; border:1px solid rgba(212,175,55,.55); border-radius:13px; color:var(--gold); background:rgba(212,175,55,.09); font-size:14px; font-weight:800; letter-spacing:1px; }
+    .package-group-title { color:#f8e5ae; font-size:clamp(20px,2.4vw,27px); margin:0; letter-spacing:.2px; }
+    .package-group-subtitle { color:#999; font-size:12px; margin:4px 0 0; letter-spacing:.35px; }
+    .package-group-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px; align-items:stretch; }
+    .comparison-wrap { margin:0 0 48px; padding:24px; border-radius:20px; border:1px solid rgba(212,175,55,.35); background:linear-gradient(145deg,#15130e,#090909 75%); box-shadow:0 18px 45px rgba(0,0,0,.3); }
+    .pricing-section-heading { display:flex; align-items:center; gap:12px; margin:0 0 18px; }
+    .pricing-section-heading .heading-mark { width:36px; height:36px; display:grid; place-items:center; border-radius:11px; background:rgba(212,175,55,.12); color:var(--gold); border:1px solid rgba(212,175,55,.4); font-size:17px; }
+    .comparison-title, .individual-title { color:#f8e5ae; font-size:clamp(20px,2.4vw,26px); margin:0; }
+    .pricing-section-note { color:#999; font-size:12px; margin:4px 0 0; }
+    .comparison-table-shell { overflow-x:auto; border:1px solid rgba(212,175,55,.25); border-radius:14px; }
+    .comparison-table { width:100%; min-width:560px; border-collapse:separate; border-spacing:0; background:#0d0d0d; }
+    .comparison-table th,.comparison-table td { padding:15px 16px; border-bottom:1px solid #29251a; text-align:left; font-size:13px; line-height:1.55; }
+    .comparison-table th { color:#f2d98e; background:linear-gradient(180deg,#282113,#19150d); font-size:11px; text-transform:uppercase; letter-spacing:1px; }
+    .comparison-table tbody tr:last-child td { border-bottom:0; }
+    .comparison-table tbody tr:hover { background:rgba(212,175,55,.055); }
+    .comparison-table td:first-child { color:#f5df9e; font-weight:800; white-space:nowrap; }
+    .comparison-table td:last-child { color:var(--gold); font-weight:800; white-space:nowrap; }
+    .comparison-table td.comparison-discount-price { color:#fff; font-weight:900; white-space:nowrap; }
+    .comparison-table td.comparison-savings { color:#e8c96e; font-weight:900; white-space:nowrap; }
+    .individual-plans { margin:0 0 20px; padding:24px; border:1px solid rgba(212,175,55,.22); border-radius:20px; background:radial-gradient(ellipse at 100% 0%,rgba(212,175,55,.09),transparent 38%),#0d0d0d; }
+    .individual-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:14px; }
+    .individual-card { position:relative; display:flex; flex-direction:column; min-width:0; min-height:210px; background:linear-gradient(155deg,#1a1a1a,#0c0c0c 78%); border:1px solid rgba(212,175,55,.3); border-radius:15px; padding:20px; transition:transform .25s,border-color .25s,box-shadow .25s; }
+    .individual-card:hover { transform:translateY(-5px); border-color:var(--gold); box-shadow:0 14px 32px rgba(212,175,55,.10); }
+    .individual-card:before { content:""; position:absolute; top:0; left:20px; right:20px; height:2px; background:linear-gradient(90deg,transparent,var(--gold),transparent); }
+    .individual-icon { width:38px; height:38px; display:grid; place-items:center; margin-bottom:16px; border-radius:12px; color:var(--gold); background:rgba(212,175,55,.10); border:1px solid rgba(212,175,55,.28); font-size:18px; }
+    .individual-card h4 { margin:0 0 8px; font-size:15px; line-height:1.4; color:#f4f0e7; }
+    .individual-card .individual-price { color:var(--gold); font-weight:850; font-size:23px; margin:4px 0 10px; }
+    .individual-card p { color:#a5a5a5; font-size:12px; line-height:1.6; margin:0 0 18px; flex:1; }
+    .individual-card .package-details-btn { display:block; background:linear-gradient(135deg,#f2d68d,#c49a3a); color:#100d06; border:1px solid #e4c36d; border-radius:9px; padding:11px 14px; font-size:12px; font-weight:850; text-align:center; box-shadow:0 5px 15px rgba(212,175,55,.12); }
+    @media (max-width:800px) { .individual-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+    @media (max-width:600px) {
+      .package-group,.comparison-wrap,.individual-plans { padding:15px 12px; border-radius:15px; margin-bottom:28px; }
+      .package-group-heading { gap:10px; margin-bottom:15px; }
+      .package-group-index { width:34px; height:34px; flex-basis:34px; border-radius:10px; font-size:12px; }
+      .package-group-title { font-size:18px; }
+      .package-group-subtitle,.pricing-section-note { font-size:10px; }
+      .package-group-grid { gap:10px; }
+      .comparison-table th,.comparison-table td { padding:11px 10px; font-size:11px; }
+      .individual-grid { gap:10px; }
+      .individual-card { min-height:190px; padding:14px 11px; border-radius:12px; }
+      .individual-icon { width:32px; height:32px; margin-bottom:11px; font-size:15px; }
+      .individual-card h4 { font-size:12px; }
+      .individual-card .individual-price { font-size:18px; }
+      .individual-card p { font-size:10px; }
+      .individual-card .package-details-btn { padding:9px 5px; font-size:10px; }
     }
 
     .price-card {
-      background: var(--surface);
-      border: 1px solid var(--line);
-      padding: 32px 25px;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      min-width: 0;
+      height: 100%;
+      background: #111111;
+      border: 1px solid var(--gold);
+      border-radius: 6px;
+      padding: 28px 24px;
     }
 
     .price-card.featured {
       border-color: var(--gold);
-      background: linear-gradient(145deg, #17140e, #111111);
+      background: #111111;
+    }
+    .price-card { position:relative; overflow:hidden; border:1px solid rgba(212,175,55,.32); border-radius:16px; padding:24px; background:linear-gradient(155deg,#1b1a17 0%,#101010 55%,#0b0b0b 100%); box-shadow:0 14px 35px rgba(0,0,0,.26); transition:transform .25s,border-color .25s,box-shadow .25s; }
+    .price-card:before { content:""; position:absolute; inset:0 0 auto; height:2px; background:linear-gradient(90deg,transparent,#d4af37 45%,#f4df9b 55%,transparent); opacity:.8; }
+    .price-card:hover { transform:translateY(-5px); border-color:rgba(212,175,55,.85); box-shadow:0 18px 40px rgba(212,175,55,.09); }
+    .price-card.featured { border-color:rgba(212,175,55,.78); background:radial-gradient(ellipse at 100% 0%,rgba(212,175,55,.13),transparent 45%),linear-gradient(155deg,#201b10,#101010 65%); }
+    .plan-card-top { display:flex; align-items:center; gap:9px; margin-bottom:15px; }
+    .plan-card-icon { width:34px; height:34px; display:grid; place-items:center; border-radius:10px; color:var(--gold); background:rgba(212,175,55,.11); border:1px solid rgba(212,175,55,.35); font-size:17px; }
+    .plan-card-label { color:#bda96e; font-size:9px; font-weight:800; letter-spacing:1.5px; }
+    .price-card .package-details-btn { border-radius:9px; background:linear-gradient(135deg,#f2d68d,#c49a3a); border-color:#e4c36d; padding:12px 18px; box-shadow:0 6px 18px rgba(212,175,55,.13); }
+    .price-card .package-details-btn span { margin-left:8px; font-size:16px; }
+    @media(max-width:600px) { .price-card { padding:15px 12px; border-radius:12px; } .price-card h3 { font-size:15px; } .price-label { font-size:17px; } .package-features { font-size:10px; padding-left:14px; } .package-features li { margin-bottom:6px; line-height:1.4; } .price-card p { font-size:10px; margin-bottom:12px; } .price-card .package-details-btn { width:100%; padding:9px 5px; font-size:10px; } .plan-card-icon { width:27px;height:27px;font-size:13px; } .plan-card-label { font-size:7px;letter-spacing:.8px; } }
+
+    .price-card .package-features { flex: 1 1 auto; }
+    .price-card .package-details-btn {
+      display: inline-block;
+      margin-top: auto;
+      background: var(--gold);
+      color: #080808;
+      border: 1px solid var(--gold);
+      border-radius: 3px;
+      padding: 13px 25px;
+      font-weight: 800;
+      text-align: center;
+    }
+    .price-card .package-details-btn:hover {
+      background: var(--gold-light);
+      color: #080808;
+      transform: translateY(-2px);
     }
 
     .price-card h3 {
@@ -588,7 +700,9 @@
     /* ROYAL DIGITAL SPOTLIGHT & CLIENT PORTFOLIOS */
     .spotlight-grid,.client-content-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
     .spotlight-card,.client-work-card{background:#151515;border:1px solid var(--line);padding:16px;border-radius:10px;overflow:hidden}
-    .spotlight-card iframe,.client-work-card iframe{width:100%;aspect-ratio:16/9;border:0;border-radius:7px;background:#000}
+    .spotlight-card > iframe,.client-work-card iframe{width:100%;aspect-ratio:16/9;border:0;border-radius:7px;background:#000}
+    .spotlight-card .instagram-embed-wrap{width:100%;overflow:hidden;border-radius:7px;background:#fff}
+    .spotlight-card .instagram-media{width:100%!important;max-width:100%!important;min-width:0!important;margin:0 auto!important}
     .spotlight-card h3,.client-work-card h3{font-size:17px;margin:12px 0 7px}
     .spotlight-card p,.client-work-card p{color:var(--muted);font-size:13px;line-height:1.6}
     .client-card-button{width:100%;font:inherit;text-align:center;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:inherit;background:#141414;border:1px solid var(--line);border-radius:9px;padding:18px;transition:.25s}
@@ -621,8 +735,6 @@
     .rd-promo-dot{width:8px;height:8px;border:0;border-radius:50%;background:#888;padding:0;cursor:pointer}
     .rd-promo-dot.active{background:var(--gold);transform:scale(1.3)}
     @media(max-width:700px){.rd-promo-stage{height:58vw;min-height:210px}.rd-promo-caption{left:3%;bottom:7%;max-width:78%;padding:8px 10px}.rd-promo-arrow{width:32px;height:38px;font-size:20px}.rd-promo-prev{left:7px}.rd-promo-next{right:7px}.rd-promo-dots{bottom:9px;right:12px}}
-
-
 
     /* ADDITIONAL SERVICES */
     .additional-services-section {
@@ -724,6 +836,7 @@
       .additional-service-visual { height: 220px; }
     }
 
+
     /* RESPONSIVE */
 
     @media (max-width: 900px) {
@@ -765,10 +878,10 @@
 
       .services-grid,
       .portfolio-grid,
-      .why-grid,
-      .pricing-grid {
+      .why-grid {
         grid-template-columns: 1fr;
       }
+
 
       .client-grid { grid-template-columns: repeat(2, 1fr); }
 
@@ -785,6 +898,70 @@
       .client-card { min-height: 125px; padding: 12px; }
       .client-card img { height: 75px; padding: 7px; }
     }
+
+
+    /* HORIZONTAL SWIPE CAROUSELS: CLIENTS, CLIENT WORK & SPOTLIGHT */
+    .spotlight-grid,
+    .client-content-grid {
+      display: flex !important;
+      flex-wrap: nowrap !important;
+      overflow-x: auto !important;
+      overflow-y: hidden;
+      gap: 18px;
+      padding: 4px 2px 18px;
+      scroll-snap-type: x mandatory;
+      scroll-padding-inline: 2px;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior-x: contain;
+      touch-action: pan-x pan-y;
+      scrollbar-width: thin;
+      scrollbar-color: var(--gold) #171717;
+    }
+    .spotlight-grid > .spotlight-card,
+    .client-content-grid > .client-work-card {
+      flex: 0 0 clamp(270px, 31vw, 370px);
+      min-width: 0;
+      scroll-snap-align: start;
+    }
+    /* CLIENT LOGO GRID: three cards per row, natural 3 / 3 / 2 wrapping */
+    .client-grid {
+      display: grid !important;
+      grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+      grid-auto-flow: row !important;
+      grid-auto-columns: auto !important;
+      grid-template-rows: none !important;
+      overflow: visible !important;
+      gap: 16px;
+      padding: 4px 2px 18px;
+    }
+    .client-grid > * { min-width: 0; }
+    .client-grid .client-card-button {
+      width: 100%;
+      height: 100%;
+      min-height: 135px;
+    }
+    .spotlight-grid::-webkit-scrollbar,
+    .client-content-grid::-webkit-scrollbar,
+    .client-grid::-webkit-scrollbar { height: 6px; }
+    .spotlight-grid::-webkit-scrollbar-track,
+    .client-content-grid::-webkit-scrollbar-track,
+    .client-grid::-webkit-scrollbar-track { background: #171717; border-radius: 10px; }
+    .spotlight-grid::-webkit-scrollbar-thumb,
+    .client-content-grid::-webkit-scrollbar-thumb,
+    .client-grid::-webkit-scrollbar-thumb { background: rgba(212,175,55,.75); border-radius: 10px; }
+    @media (max-width: 700px) {
+      .spotlight-grid > .spotlight-card,
+      .client-content-grid > .client-work-card { flex-basis: min(86vw, 370px); }
+      .client-grid { gap: 10px; }
+      .client-grid .client-card-button { min-height: 115px; padding: 10px; }
+      .client-grid .client-card-button img { height: 70px; }
+    }
+
+    /* Use Instagram's direct embed player endpoint instead of the embed.js blockquote transformer. */
+    .client-work-card .instagram-embed-wrap { width: 100%; overflow: hidden; border-radius: 8px; background: #fff; }
+    .client-work-card .instagram-embed-frame { display: block; width: 100%; height: 760px; max-height: 82vh; min-height: 620px; aspect-ratio: auto; border: 0; border-radius: 8px; background: #fff; }
+    @media (max-width: 700px) { .client-work-card .instagram-embed-frame { height: 760px; max-height: 78vh; min-height: 600px; } }
+
   </style>
 </head>
 
@@ -870,6 +1047,7 @@
         <div class="eyebrow">What We Do</div>
         <h2>Our <span class="gold">Services</span></h2>
         <p>Creative solutions designed to help your brand stand out and grow.</p>
+        <p class="services-pricing-link"><a class="text-link" href="#pricing">Explore individual service rates &amp; package comparison ↓</a></p>
       </div>
 
       <div class="services-grid">
@@ -912,9 +1090,70 @@
     </div>
   </section>
 
+  <!-- ROYAL DIGITAL SPOTLIGHT -->
+  <section class="section" id="portfolio">
+    <div class="container">
+      <div class="section-intro">
+        <div class="eyebrow">Inside Royal Digital</div>
+        <h2>Royal Digital <span class="gold">Spotlight</span></h2>
+        <p>Our latest updates, announcements and a look behind the creativity.</p>
+      </div>
+      <div class="spotlight-grid" id="spotlightGrid"><p class="muted">Loading Royal Digital updates...</p></div>
+    </div>
+  </section>
 
+  
+<!-- OUR CLIENTS -->
+<section class="section" id="clients">
+  <div class="container">
+    <div class="section-intro">
+      <div class="eyebrow">Brands We Work With</div>
+      <h2>Our <span class="gold">Clients</span></h2>
+      <p>
+        Building creative connections and helping brands grow through
+        powerful digital experiences.
+      </p>
+    </div>
 
-  <!-- ADDITIONAL SERVICES -->
+    <div class="client-grid" id="clientGrid">
+      <p class="muted">Loading our clients...</p>
+    </div>
+  </div>
+</section>
+
+<!-- INDIVIDUAL CLIENT PORTFOLIO -->
+<section class="section client-portfolio-section" id="clientPortfolio" hidden>
+  <div class="container">
+    <button class="btn-outline back-clients" id="backToClients" type="button">← Back to All Clients</button>
+    <div class="section-intro client-profile-heading">
+      <div class="eyebrow">Selected Client Work</div>
+      <h2 id="clientPortfolioTitle">Client <span class="gold">Portfolio</span></h2>
+      <p>Videos and creative posts produced for this brand.</p>
+    </div>
+    <div class="portfolio-tabs" role="tablist" aria-label="Client portfolio categories">
+      <button class="portfolio-tab active" type="button" data-content="video">Videos</button>
+      <button class="portfolio-tab" type="button" data-content="post">Posts</button>
+    </div>
+    <div class="client-content-grid" id="clientContentGrid"><p class="muted">Loading client work...</p></div>
+  </div>
+</section>
+
+  <!-- PRICING -->
+  <section class="section" id="pricing">
+    <div class="container">
+      <div class="section-intro">
+        <div class="eyebrow">Work With Us</div>
+        <h2>Our <span class="gold">Packages</span></h2>
+        <p>Flexible creative solutions based on your business goals and requirements.</p>
+      </div>
+
+      <div class="pricing-grid" id="pricingGrid">
+        <p class="muted">Loading our packages...</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ADDITIONAL SERVICES: new services added without changing original site flow -->
   <section class="additional-services-section" id="additional-services">
     <div class="container">
       <div class="section-intro">
@@ -971,97 +1210,6 @@
     </div>
   </section>
 
-  <!-- ROYAL DIGITAL SPOTLIGHT -->
-  <section class="section" id="portfolio">
-    <div class="container">
-      <div class="section-intro">
-        <div class="eyebrow">Inside Royal Digital</div>
-        <h2>Royal Digital <span class="gold">Spotlight</span></h2>
-        <p>Our latest updates, announcements and a look behind the creativity.</p>
-      </div>
-      <div class="spotlight-grid" id="spotlightGrid"><p class="muted">Loading Royal Digital updates...</p></div>
-    </div>
-  </section>
-
-  
-<!-- OUR CLIENTS -->
-<section class="section" id="clients">
-  <div class="container">
-    <div class="section-intro">
-      <div class="eyebrow">Brands We Work With</div>
-      <h2>Our <span class="gold">Clients</span></h2>
-      <p>
-        Building creative connections and helping brands grow through
-        powerful digital experiences.
-      </p>
-    </div>
-
-    <div class="client-grid" id="clientGrid">
-      <p class="muted">Loading our clients...</p>
-    </div>
-  </div>
-</section>
-
-<!-- INDIVIDUAL CLIENT PORTFOLIO -->
-<section class="section client-portfolio-section" id="clientPortfolio" hidden>
-  <div class="container">
-    <button class="btn-outline back-clients" id="backToClients" type="button">← Back to All Clients</button>
-    <div class="section-intro client-profile-heading">
-      <div class="eyebrow">Selected Client Work</div>
-      <h2 id="clientPortfolioTitle">Client <span class="gold">Portfolio</span></h2>
-      <p>Videos and creative posts produced for this brand.</p>
-    </div>
-    <div class="portfolio-tabs" role="tablist" aria-label="Client portfolio categories">
-      <button class="portfolio-tab active" type="button" data-content="video">Videos</button>
-      <button class="portfolio-tab" type="button" data-content="post">Posts</button>
-    </div>
-    <div class="client-content-grid" id="clientContentGrid"><p class="muted">Loading client work...</p></div>
-  </div>
-</section>
-
-  <!-- WHY CHOOSE US -->
-  <section class="section" id="why">
-    <div class="container">
-      <div class="section-intro">
-        <div class="eyebrow">The Royal Difference</div>
-        <h2>Why Choose <span class="gold">Us?</span></h2>
-        <p>We focus on quality, creativity and building long-term relationships with brands.</p>
-      </div>
-
-      <div class="why-grid">
-        <div class="why-card">
-          <h3>Creative Thinking</h3>
-          <p>Fresh ideas and original concepts that help your brand stand out.</p>
-        </div>
-
-        <div class="why-card">
-          <h3>Quality Content</h3>
-          <p>Professional visuals and thoughtful storytelling for your business.</p>
-        </div>
-
-        <div class="why-card">
-          <h3>Consistent Support</h3>
-          <p>Reliable communication and ongoing creative support for your brand.</p>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- PRICING -->
-  <section class="section" id="pricing">
-    <div class="container">
-      <div class="section-intro">
-        <div class="eyebrow">Work With Us</div>
-        <h2>Our <span class="gold">Packages</span></h2>
-        <p>Flexible creative solutions based on your business goals and requirements.</p>
-      </div>
-
-      <div class="pricing-grid" id="pricingGrid">
-        <p class="muted">Loading our packages...</p>
-      </div>
-    </div>
-  </section>
-
   <!-- PROCESS -->
   <section class="section" id="process">
     <div class="container">
@@ -1094,6 +1242,34 @@
           <span>STEP 04</span>
           <h3>Deliver</h3>
           <p>We share the final approved work with you.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- WHY CHOOSE US -->
+  <section class="section" id="why">
+    <div class="container">
+      <div class="section-intro">
+        <div class="eyebrow">The Royal Difference</div>
+        <h2>Why Choose <span class="gold">Us?</span></h2>
+        <p>We focus on quality, creativity and building long-term relationships with brands.</p>
+      </div>
+
+      <div class="why-grid">
+        <div class="why-card">
+          <h3>Creative Thinking</h3>
+          <p>Fresh ideas and original concepts that help your brand stand out.</p>
+        </div>
+
+        <div class="why-card">
+          <h3>Quality Content</h3>
+          <p>Professional visuals and thoughtful storytelling for your business.</p>
+        </div>
+
+        <div class="why-card">
+          <h3>Consistent Support</h3>
+          <p>Reliable communication and ongoing creative support for your brand.</p>
         </div>
       </div>
     </div>
@@ -1146,6 +1322,10 @@
 
           <a class="btn" href="https://www.instagram.com/royal_digital_26/" target="_blank" rel="noopener">
             DM Us on Instagram
+          </a>
+
+          <a class="btn-outline" href="https://g.page/r/CeCryu6WbIyoEBI/review" target="_blank" rel="noopener" style="display:inline-flex;margin-top:12px;">
+            Leave Us a Google Review
           </a>
         </div>
 
@@ -1248,7 +1428,7 @@
     }
 
     // YOUTUBE EMBED HELPER
-    function youtubeEmbed(url, autoplay = false) {
+    function youtubeEmbed(url) {
       if (!url) return '';
       try {
         const u = new URL(url);
@@ -1256,8 +1436,7 @@
         if (u.hostname.includes('youtu.be')) id = u.pathname.split('/').filter(Boolean)[0] || '';
         else if (u.hostname.includes('youtube.com')) id = u.searchParams.get('v') || u.pathname.split('/').filter(Boolean).pop() || '';
         if (!/^[a-zA-Z0-9_-]{6,}$/.test(id)) return '';
-        const params = autoplay ? '?autoplay=1&mute=1&playsinline=1' : '';
-        return 'https://www.youtube-nocookie.com/embed/' + encodeURIComponent(id) + params;
+        return 'https://www.youtube-nocookie.com/embed/' + encodeURIComponent(id);
       } catch (e) { return ''; }
     }
 
@@ -1272,14 +1451,48 @@
         return 'https://www.instagram.com/' + parts[0] + '/' + encodeURIComponent(parts[1]) + '/';
       } catch (e) { return ''; }
     }
+    // Instagram embed loader: wait for the single shared script to finish loading,
+    // then process newly-rendered blockquotes after the carousel has laid them out.
+    let instagramScriptPromise = null;
+    let instagramProcessTimer = null;
+
+    function ensureInstagramScript() {
+      if (window.instgrm && window.instgrm.Embeds) return Promise.resolve();
+      if (instagramScriptPromise) return instagramScriptPromise;
+
+      instagramScriptPromise = new Promise((resolve, reject) => {
+        let script = document.getElementById('instagram-embed-script');
+        if (!script) {
+          script = document.createElement('script');
+          script.id = 'instagram-embed-script';
+          script.async = true;
+          script.src = 'https://www.instagram.com/embed.js';
+        }
+        script.addEventListener('load', resolve, { once: true });
+        script.addEventListener('error', reject, { once: true });
+        if (!script.isConnected) document.body.appendChild(script);
+        // Handle the case where the script finished between the initial check and listener setup.
+        if (window.instgrm && window.instgrm.Embeds) resolve();
+      });
+      return instagramScriptPromise;
+    }
+
     function loadInstagramEmbeds() {
-      if (window.instgrm && window.instgrm.Embeds) { window.instgrm.Embeds.process(); return; }
-      if (document.getElementById('instagram-embed-script')) return;
-      const script = document.createElement('script');
-      script.id = 'instagram-embed-script'; script.async = true;
-      script.src = 'https://www.instagram.com/embed.js';
-      script.onload = () => { if (window.instgrm && window.instgrm.Embeds) window.instgrm.Embeds.process(); };
-      document.body.appendChild(script);
+      if (!document.querySelector('.instagram-media')) return;
+      ensureInstagramScript().then(() => {
+        const process = () => {
+          if (window.instgrm && window.instgrm.Embeds) {
+            try { window.instgrm.Embeds.process(); }
+            catch (error) { console.warn('Instagram embed processing error:', error); }
+          }
+        };
+        // Process after DOM insertion and again after the horizontal carousel settles.
+        requestAnimationFrame(() => {
+          process();
+          clearTimeout(instagramProcessTimer);
+          instagramProcessTimer = setTimeout(process, 500);
+        });
+      }).catch(error => console.warn('Instagram embed script failed to load:', error));
     }
 
     // ROYAL DIGITAL SPOTLIGHT
@@ -1287,15 +1500,18 @@
       const grid = document.getElementById('spotlightGrid');
       try {
         const { data, error } = await supabaseClient.from('spotlight_items')
-          .select('id,title,content_type,description,youtube_url,video_file_url,is_published,created_at')
+          .select('id,title,content_type,description,youtube_url,video_file_url,instagram_url,is_published,created_at')
           .eq('is_published', true).eq('is_highlight', false).order('created_at', { ascending: false });
         if (error) throw error;
         if (!data || !data.length) { grid.innerHTML = '<p class="muted">Behind-the-scenes, shoot moments and studio updates will appear here soon.</p>'; return; }
         grid.innerHTML = data.map(item => {
+          const instagram = item.content_type === 'video' ? instagramPermalink(item.instagram_url) : '';
           const embed = item.content_type === 'video' ? youtubeEmbed(item.youtube_url) : '';
-          const media = item.content_type === 'video' && item.video_file_url ? `<video controls playsinline preload="metadata" style="width:100%;aspect-ratio:16/9;object-fit:contain;background:#000;border-radius:7px"><source src="${safeMediaURL(item.video_file_url)}"></video>` : (embed ? `<iframe src="${embed}" title="${escapeHTML(item.title || 'Royal Digital video')}" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>` : '');
-          return `<article class="spotlight-card">${media}<small class="gold">${escapeHTML(item.content_type === 'video' ? 'Royal Digital Video' : 'Announcement')}</small><h3>${escapeHTML(item.title || 'Royal Digital Update')}</h3>${item.description ? `<p>${escapeHTML(item.description)}</p>` : ''}</article>`;
+          const instagramBlock = instagram ? `<div class="instagram-embed-wrap"><blockquote class="instagram-media" data-instgrm-permalink="${instagram}" data-instgrm-version="14" style="background:#fff;border:0;border-radius:7px;margin:0 auto;max-width:540px;min-width:0;padding:0;width:100%"><a href="${instagram}" target="_blank" rel="noopener">View this post on Instagram</a></blockquote></div>` : '';
+          const media = instagramBlock || (item.content_type === 'video' && item.video_file_url ? `<video controls playsinline preload="metadata" style="width:100%;aspect-ratio:16/9;object-fit:contain;background:#000;border-radius:7px"><source src="${safeMediaURL(item.video_file_url)}"></video>` : (embed ? `<iframe src="${embed}" title="${escapeHTML(item.title || 'Royal Digital video')}" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>` : ''));
+          return `<article class="spotlight-card">${media}<small class="gold">${escapeHTML(instagram ? 'Instagram Reel' : item.content_type === 'video' ? 'Royal Digital Video' : 'Announcement')}</small><h3>${escapeHTML(item.title || 'Royal Digital Update')}</h3>${item.description ? `<p>${escapeHTML(item.description)}</p>` : ''}</article>`;
         }).join('');
+        if (grid.querySelector('.instagram-media')) loadInstagramEmbeds();
       } catch (error) { console.error('Spotlight loading error:', error); grid.innerHTML = '<p class="muted">Royal Digital Spotlight is temporarily unavailable.</p>'; }
     }
 
@@ -1308,28 +1524,14 @@
       if(!stage || !rdPromoItems.length) return;
       rdPromoIndex=(index+rdPromoItems.length)%rdPromoItems.length;
       stage.querySelectorAll('.rd-promo-slide').forEach((el)=>{
-        const v=el.querySelector('video');
-        if(v){v.pause();v.onended=null;}
-        const frame=el.querySelector('iframe');
-        if(frame){frame.removeAttribute('src');}
-        el.classList.remove('active');
+        const v=el.querySelector('video'); if(v){v.pause();v.onended=null;} el.classList.remove('active');
       });
       dots.querySelectorAll('.rd-promo-dot').forEach((el,i)=>el.classList.toggle('active',i===rdPromoIndex));
       const slide=stage.querySelectorAll('.rd-promo-slide')[rdPromoIndex];
-      if(!slide)return;
-      slide.classList.add('active');
-
+      if(!slide)return; slide.classList.add('active');
       const video=slide.querySelector('video');
-      if(video){
-        video.currentTime=0;
-        if(autoplay) video.play().catch(()=>{});
-        video.onended=()=>renderPromoSlide(rdPromoIndex+1,true);
-      }
-
-      const frame=slide.querySelector('iframe[data-src]');
-      if(frame){frame.src=frame.dataset.src;}
+      if(video){video.currentTime=0; if(autoplay) video.play().catch(()=>{}); video.onended=()=>renderPromoSlide(rdPromoIndex+1,true);}
     }
-
     async function loadRoyalPromoSlider(){
       const wrap=document.getElementById('rdPromoSlider');
       const stage=document.getElementById('rdPromoStage');
@@ -1480,9 +1682,11 @@
           const instagram = instagramPermalink(item.instagram_url);
           const media = activeClientContent === 'video' ? (safeMediaURL(item.video_file_url) || youtubeEmbed(item.youtube_url)) : safeMediaURL(item.image_url);
           if(!media && !instagram) return '';
-          const instagramBlock = instagram ? `<div class="instagram-embed-wrap"><blockquote class="instagram-media" data-instgrm-permalink="${escapeHTML(instagram)}" data-instgrm-version="14" style="background:#fff;border:0;border-radius:8px;margin:0 auto;max-width:540px;min-width:280px;padding:0;width:100%"><a href="${escapeHTML(instagram)}" target="_blank" rel="noopener">View this post on Instagram</a></blockquote></div>` : '';
+          const instagramBlock = instagram ? `<div class="instagram-embed-wrap"><iframe class="instagram-embed-frame" src="${escapeHTML(instagram)}embed/" title="${escapeHTML(item.title || 'Instagram Reel')}" loading="lazy" allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>` : '';
           const mediaBlock = activeClientContent === 'video' ? (item.video_file_url ? `<video controls playsinline preload="metadata" style="width:100%;aspect-ratio:16/9;object-fit:contain;background:#000;border-radius:7px"><source src="${media}"></video>` : (item.youtube_url ? `<iframe src="${media}" title="${escapeHTML(item.title || 'Client video')}" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>` : '')) : (item.image_url ? `<img src="${media}" alt="${escapeHTML(item.title || 'Client creative')}" loading="lazy">` : '');
-          return `<article class="client-work-card">${instagramBlock || mediaBlock}<div class="work-kind">${activeClientContent === 'video' ? (instagram ? 'Instagram Video' : 'Video') : (instagram ? 'Instagram Post' : 'Creative Post')}</div>${item.title ? `<h3>${escapeHTML(item.title)}</h3>` : ''}${item.description ? `<p>${escapeHTML(item.description)}</p>` : ''}</article>`;
+          const renderedMedia = activeClientContent === 'video' ? (mediaBlock || instagramBlock) : (instagramBlock || mediaBlock);
+          const sourceLabel = activeClientContent === 'video' ? (item.video_file_url ? 'Website Video' : item.youtube_url ? 'YouTube Video' : instagram ? 'Instagram Embed' : 'Video') : (instagram ? 'Instagram Post' : 'Creative Post');
+          return `<article class="client-work-card">${renderedMedia}<div class="work-kind">${sourceLabel}</div>${item.title ? `<h3>${escapeHTML(item.title)}</h3>` : ''}${item.description ? `<p>${escapeHTML(item.description)}</p>` : ''}</article>`;
         }).join('') || `<p class="muted">No ${activeClientContent === 'video' ? 'videos' : 'posts'} available.</p>`;
         if(grid.querySelector('.instagram-media')) loadInstagramEmbeds();
       } catch(error){console.error('Client portfolio error:',error);grid.innerHTML='<p class="muted">Client portfolio is temporarily unavailable.</p>';}
@@ -1490,6 +1694,13 @@
     document.getElementById('clientGrid').addEventListener('click',function(e){const card=e.target.closest('[data-client-id]');if(card)openClientPortfolio(card.dataset.clientId,card.dataset.clientName);});
     document.getElementById('backToClients').addEventListener('click',function(){document.getElementById('clientPortfolio').hidden=true;document.getElementById('clients').hidden=false;document.getElementById('clients').scrollIntoView({behavior:'smooth',block:'start'});});
     document.querySelectorAll('.portfolio-tab').forEach(button=>button.addEventListener('click',function(){activeClientContent=this.dataset.content;document.querySelectorAll('.portfolio-tab').forEach(b=>b.classList.toggle('active',b===this));loadClientContent();}));
+    // Re-run Instagram's embed processor after the user swipes the portfolio carousel.
+    let instagramSwipeTimer = null;
+    document.getElementById('clientContentGrid').addEventListener('scroll', function(){
+      if (!this.querySelector('.instagram-media')) return;
+      clearTimeout(instagramSwipeTimer);
+      instagramSwipeTimer = setTimeout(loadInstagramEmbeds, 220);
+    }, { passive: true });
 
     // LOAD ACTIVE PACKAGES FROM SUPABASE
     async function loadPackages() {
@@ -1510,49 +1721,50 @@
           return;
         }
 
-        grid.innerHTML = data.map(function (pkg, index) {
+        function packageCard(pkg) {
           const price = Number(pkg.starting_price);
-          const priceHTML = Number.isFinite(price) && price > 0
-            ? `Starting ₹${price.toLocaleString('en-IN')}`
-            : 'Custom Quote';
-
-          // Normalize features saved as an array, multiline text, or one flattened string.
-          const rawFeatures = Array.isArray(pkg.features)
-            ? pkg.features
-            : (pkg.features ? [pkg.features] : []);
-
-          let features = rawFeatures
-            .flatMap(function (item) {
-              return String(item || '').split(/[\r\n]+|[•;]+/);
-            })
-            .map(function (item) { return item.trim(); })
-            .filter(Boolean);
-
-          // If the admin form stored all features in one line, split at known feature starts.
+          const priceHTML = Number.isFinite(price) && price > 0 ? `Starting ₹${price.toLocaleString('en-IN')}` : 'Custom Quote';
+          const rawFeatures = Array.isArray(pkg.features) ? pkg.features : (pkg.features ? [pkg.features] : []);
+          let features = rawFeatures.flatMap(item => String(item || '').split(/[\r\n]+|[•;]+/)).map(item => item.trim()).filter(Boolean);
           if (features.length === 1) {
-            features = features[0].split(/(?=\s*(?:\d+\s+(?:Professional Videos|Premium Creative Posts|Creative Social Media Posts|AI Videos|Extended Videos)|Basic Captions|Advanced Captions|Basic Content Planning|Content Planning|Strategic Content Planning|Monthly Content Shoot|Monthly Shoot|Professional Video Editing|Social Media Content Planning|Brand-focused Content|Brand Promotion|Creative Brand Promotion|Creative Campaign Planning|Brand Growth Strategy|Dedicated Priority Support|Priority Creative Support|Priority Support|Complete Social Media Management|Performance Monitoring))/i)
-              .map(function (item) { return item.trim(); })
-              .filter(Boolean);
+            features = features[0].split(/(?=\s*(?:\d+\s+(?:Professional Videos|Premium Creative Posts|Creative Social Media Posts|AI Videos|Extended Videos)|Basic Captions|Advanced Captions|Basic Content Planning|Content Planning|Strategic Content Planning|Monthly Content Shoot|Monthly Shoot|Professional Video Editing|Social Media Content Planning|Brand-focused Content|Brand Promotion|Creative Brand Promotion|Creative Campaign Planning|Brand Growth Strategy|Dedicated Priority Support|Priority Creative Support|Priority Support|Complete Social Media Management|Performance Monitoring))/i).map(item => item.trim()).filter(Boolean);
           }
-
-          const featuresHTML = features.length
-            ? `<ul class="package-features">
-                ${features.map(function (feature) {
-                  return `<li>${escapeHTML(feature)}</li>`;
-                }).join('')}
-              </ul>`
-            : '';
-
-          return `
-            <article class="price-card ${index === 1 ? 'featured' : ''}">
-              <h3>${escapeHTML(pkg.name || 'Creative Package')}</h3>
-              <div class="price-label">${priceHTML}</div>
-              ${pkg.description ? `<p>${escapeHTML(pkg.description)}</p>` : ''}
-              ${featuresHTML}
-              <a class="${index === 1 ? 'btn' : 'btn-outline'}" href="#contact">Get Details</a>
-            </article>
-          `;
+          const featuresHTML = features.length ? `<ul class="package-features">${features.map(feature => `<li>${escapeHTML(feature)}</li>`).join('')}</ul>` : '';
+          const planName = String(pkg.name || 'Creative Package');
+          const planIcon = /basic/i.test(planName) ? '✦' : /growth/i.test(planName) ? '↗' : /premium/i.test(planName) ? '♛' : /platinum/i.test(planName) ? '◆' : '✧';
+          const isFeatured = /growth|platinum/i.test(planName) ? ' featured' : '';
+          return `<article class="price-card${isFeatured}"><div class="plan-card-top"><span class="plan-card-icon">${planIcon}</span><span class="plan-card-label">${/basic|growth/i.test(planName)?'STARTUP PLAN':'PROFESSIONAL PLAN'}</span></div><h3>${escapeHTML(planName)}</h3><div class="price-label">${priceHTML}</div>${pkg.description ? `<p>${escapeHTML(pkg.description)}</p>` : ''}${featuresHTML}<a class="package-details-btn" href="#contact">Get Details <span aria-hidden="true">→</span></a></article>`;
+        }
+        const startup = data.filter(pkg => /basic|growth/i.test(pkg.name || ''));
+        const professional = data.filter(pkg => /premium|platinum/i.test(pkg.name || ''));
+        const used = new Set([...startup, ...professional].map(pkg => pkg.id));
+        const other = data.filter(pkg => !used.has(pkg.id));
+        function groupHTML(title, items) {
+          if (!items.length) return '';
+          const isStartup = title === 'Startup Plans';
+          return `<section class="package-group"><div class="package-group-heading"><span class="package-group-index">${isStartup?'01':'02'}</span><div><h3 class="package-group-title">${title}</h3><p class="package-group-subtitle">${isStartup?'A strong start for ambitious new businesses':'Advanced creative support for growing brands'}</p></div></div><div class="package-group-grid">${items.map(packageCard).join('')}</div></section>`;
+        }
+        const packageValues = { basic:12000, growth:18000, premium:24000, platinum:30000 };
+        const money = value => `₹${Number(value).toLocaleString('en-IN')}`;
+        const tableRows = data.map(pkg => {
+          const price = Number(pkg.starting_price);
+          const priceText = Number.isFinite(price) && price > 0 ? money(price) : 'Custom Quote';
+          const name = String(pkg.name || '').toLowerCase();
+          const key = Object.keys(packageValues).find(k => name.includes(k));
+          const individualValue = key ? packageValues[key] : null;
+          const savings = individualValue !== null && Number.isFinite(price) ? individualValue - price : null;
+          const features = Array.isArray(pkg.features) ? pkg.features.join(', ') : String(pkg.features || 'Custom content plan');
+          const compact = features.replace(/[\r\n]+/g, ' ').replace(/[•;]/g, ' · ');
+          return `<tr><td>${escapeHTML(pkg.name || 'Package')}</td><td>${escapeHTML(compact.slice(0,150))}${compact.length>150?'…':''}</td><td>${individualValue !== null ? money(individualValue) : '—'}</td><td class="comparison-discount-price">${priceText}</td><td class="comparison-savings">${savings !== null && savings >= 0 ? money(savings) : '—'}</td></tr>`;
         }).join('');
+        grid.innerHTML = groupHTML('Startup Plans', startup) + groupHTML('Professional Plans', professional) + (other.length ? groupHTML('More Packages', other) : '') + `
+          <section class="comparison-wrap"><div class="pricing-section-heading"><span class="heading-mark">▤</span><div><h3 class="comparison-title">Pricing Comparison</h3><p class="pricing-section-note">See the individual value, your package price and total savings</p></div></div><div class="comparison-table-shell"><table class="comparison-table"><thead><tr><th>Package</th><th>Included Content</th><th>Individual Value</th><th>Package Price</th><th>You Save</th></tr></thead><tbody>${tableRows}</tbody></table></div></section>
+          <section class="individual-plans"><div class="pricing-section-heading"><span class="heading-mark">✦</span><div><h3 class="individual-title">Individual Services</h3><p class="pricing-section-note">Flexible one-time creative services, without a monthly commitment</p></div></div><div class="individual-grid">
+            <article class="individual-card"><span class="individual-icon">▶</span><h4>Professional Reel Production</h4><div class="individual-price">₹2,500</div><p>1 Reel · 30 seconds · Shoot + Editing</p><a class="package-details-btn" href="#contact">Enquire Now <span aria-hidden="true">→</span></a></article>
+            <article class="individual-card"><span class="individual-icon">▧</span><h4>Creative Social Media Post</h4><div class="individual-price">₹500</div><p>1 creative post · Design + Editing</p><a class="package-details-btn" href="#contact">Enquire Now <span aria-hidden="true">→</span></a></article>
+            <article class="individual-card"><span class="individual-icon">✧</span><h4>AI Video</h4><div class="individual-price">₹1,000</div><p>1 AI-generated video · 10 seconds</p><a class="package-details-btn" href="#contact">Enquire Now <span aria-hidden="true">→</span></a></article>
+            <article class="individual-card"><span class="individual-icon">♫</span><h4>Voice / Audio Content</h4><div class="individual-price">Custom Quote</div><p>Personal song or background narration</p><a class="package-details-btn" href="#contact">Enquire Now <span aria-hidden="true">→</span></a></article>
+          </div></section>`;
 
       } catch (error) {
         console.error('Packages loading error:', error);
