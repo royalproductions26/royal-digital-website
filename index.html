@@ -1428,15 +1428,32 @@
     }
 
     // YOUTUBE EMBED HELPER
-    function youtubeEmbed(url) {
+    function youtubeEmbed(url, autoplay = false) {
       if (!url) return '';
       try {
         const u = new URL(url);
+        const host = u.hostname.toLowerCase().replace(/^www\./, '');
         let id = '';
-        if (u.hostname.includes('youtu.be')) id = u.pathname.split('/').filter(Boolean)[0] || '';
-        else if (u.hostname.includes('youtube.com')) id = u.searchParams.get('v') || u.pathname.split('/').filter(Boolean).pop() || '';
-        if (!/^[a-zA-Z0-9_-]{6,}$/.test(id)) return '';
-        return 'https://www.youtube-nocookie.com/embed/' + encodeURIComponent(id);
+        if (host === 'youtu.be') id = u.pathname.split('/').filter(Boolean)[0] || '';
+        else if (host === 'youtube.com' || host === 'm.youtube.com' || host === 'youtube-nocookie.com') {
+          id = u.searchParams.get('v') || '';
+          if (!id) {
+            const parts = u.pathname.split('/').filter(Boolean);
+            const marker = parts.findIndex(part => ['embed','shorts','live','v'].includes(part));
+            if (marker >= 0) id = parts[marker + 1] || '';
+          }
+        }
+        if (!/^[a-zA-Z0-9_-]{11}$/.test(id)) return '';
+        const params = new URLSearchParams({
+          autoplay: autoplay ? '1' : '0',
+          mute: autoplay ? '1' : '0',
+          playsinline: '1',
+          controls: '1',
+          rel: '0',
+          modestbranding: '1',
+          enablejsapi: '1'
+        });
+        return 'https://www.youtube-nocookie.com/embed/' + encodeURIComponent(id) + '?' + params.toString();
       } catch (e) { return ''; }
     }
 
@@ -1518,6 +1535,36 @@
     // TOP PROMO VIDEO SLIDER: published uploaded videos play in sequence.
     let rdPromoItems = [];
     let rdPromoIndex = 0;
+    let rdYouTubeApiReady = false;
+    const rdYouTubePlayers = {};
+
+    function initRoyalYouTubePromoPlayers() {
+      if (!rdYouTubeApiReady || !window.YT || !window.YT.Player) return;
+      document.querySelectorAll('#rdPromoStage iframe.rd-promo-youtube').forEach((frame, index) => {
+        if (!frame.id) frame.id = 'rdPromoYouTube_' + index;
+        if (rdYouTubePlayers[frame.id]) return;
+        rdYouTubePlayers[frame.id] = new YT.Player(frame.id, {
+          events: {
+            onStateChange: (event) => {
+              if (event.data === YT.PlayerState.ENDED) {
+                const activeFrame = document.querySelectorAll('#rdPromoStage .rd-promo-slide')[rdPromoIndex]?.querySelector('iframe.rd-promo-youtube');
+                if (activeFrame && activeFrame.id === frame.id) renderPromoSlide(rdPromoIndex + 1, true);
+              }
+            }
+          }
+        });
+      });
+    }
+
+    function loadRoyalYouTubeIframeAPI() {
+      if (window.YT && window.YT.Player) { rdYouTubeApiReady = true; initRoyalYouTubePromoPlayers(); return; }
+      if (document.getElementById('rdYouTubeIframeApi')) return;
+      window.onYouTubeIframeAPIReady = function () { rdYouTubeApiReady = true; initRoyalYouTubePromoPlayers(); };
+      const script = document.createElement('script');
+      script.id = 'rdYouTubeIframeApi';
+      script.src = 'https://www.youtube.com/iframe_api';
+      document.head.appendChild(script);
+    }
     function renderPromoSlide(index, autoplay=true){
       const stage=document.getElementById('rdPromoStage');
       const dots=document.getElementById('rdPromoDots');
@@ -1529,6 +1576,10 @@
       dots.querySelectorAll('.rd-promo-dot').forEach((el,i)=>el.classList.toggle('active',i===rdPromoIndex));
       const slide=stage.querySelectorAll('.rd-promo-slide')[rdPromoIndex];
       if(!slide)return; slide.classList.add('active');
+      const frame=slide.querySelector('iframe.rd-promo-youtube');
+      if(frame && !frame.src && frame.dataset.src) frame.src=frame.dataset.src;
+      if (frame && rdYouTubeApiReady) initRoyalYouTubePromoPlayers();
+      Object.values(rdYouTubePlayers).forEach(player => { try { player.pauseVideo(); } catch (_) {} });
       const video=slide.querySelector('video');
       if(video){video.currentTime=0; if(autoplay) video.play().catch(()=>{}); video.onended=()=>renderPromoSlide(rdPromoIndex+1,true);}
     }
@@ -1561,7 +1612,9 @@
           const youtubeSrc=item.media_source==='youtube' ? youtubeEmbed(item.youtube_url, true) : '';
           if(youtubeSrc){
             const frame=document.createElement('iframe');
-            frame.dataset.src=youtubeSrc;
+            frame.src=youtubeSrc;
+            frame.className='rd-promo-youtube';
+            frame.id='rdPromoYouTube_'+i;
             frame.title=item.title||'Royal Digital promo video';
             frame.loading='lazy';
             frame.allow='autoplay; accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
@@ -1577,7 +1630,6 @@
             video.preload=i===0?'auto':'metadata';
             video.controls=true;
             video.setAttribute('aria-label',item.title||'Royal Digital promo video');
-            video.addEventListener('ended',()=>{if(i===rdPromoIndex)renderPromoSlide(rdPromoIndex+1,true);});
             slide.appendChild(video);
           }
 
@@ -1606,6 +1658,7 @@
         document.getElementById('rdPromoPrev').onclick=()=>renderPromoSlide(rdPromoIndex-1,true);
         document.getElementById('rdPromoNext').onclick=()=>renderPromoSlide(rdPromoIndex+1,true);
         renderPromoSlide(0,true);
+        if (rdPromoItems.some(item => item.media_source === 'youtube' && youtubeEmbed(item.youtube_url))) loadRoyalYouTubeIframeAPI();
       }catch(e){
         console.warn('Promo slider unavailable',e);
         wrap.hidden=true;
@@ -1744,7 +1797,7 @@
           const isStartup = title === 'Startup Plans';
           return `<section class="package-group"><div class="package-group-heading"><span class="package-group-index">${isStartup?'01':'02'}</span><div><h3 class="package-group-title">${title}</h3><p class="package-group-subtitle">${isStartup?'A strong start for ambitious new businesses':'Advanced creative support for growing brands'}</p></div></div><div class="package-group-grid">${items.map(packageCard).join('')}</div></section>`;
         }
-        const packageValues = { basic:12000, growth:18000, premium:24000, platinum:30000 };
+        const packageValues = { basic:12000, growth:18000, premium:27000, platinum:40000 };
         const money = value => `₹${Number(value).toLocaleString('en-IN')}`;
         const tableRows = data.map(pkg => {
           const price = Number(pkg.starting_price);
