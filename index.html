@@ -1009,7 +1009,7 @@
         </p>
         <div class="hero-buttons">
           <a class="btn" href="#portfolio">Explore Our Work</a>
-          <a class="btn-outline" href="#contact">Work With Us</a>
+          <a class="btn-outline" href="https://docs.google.com/forms/d/e/1FAIpQLSe4c5jsPT96kgCLSSvxPT9WTWGTk4G-xeqgch3wvRmKRYp6kg/viewform" target="_blank" rel="noopener">Work With Us</a>
         </div>
       </div>
     </div>
@@ -1035,7 +1035,7 @@
           and social media management, we bring ideas to life through creative
           storytelling.
         </p>
-        <a class="btn-outline" href="#contact">Let's Connect</a>
+        <a class="btn-outline" href="https://docs.google.com/forms/d/e/1FAIpQLSe4c5jsPT96kgCLSSvxPT9WTWGTk4G-xeqgch3wvRmKRYp6kg/viewform" target="_blank" rel="noopener">Let's Connect</a>
       </div>
     </div>
   </section>
@@ -1173,7 +1173,7 @@
             <h3>Drone Shoot</h3>
             <p>Professional aerial photography, cinematic drone videography and FPV shots for businesses, events, properties and promotional projects.</p>
             <div class="additional-service-price">Pricing: As per requirement</div>
-            <a class="btn-outline" href="#contact">Get a Quote ↗</a>
+            <a class="btn-outline" href="https://docs.google.com/forms/d/e/1FAIpQLSe4c5jsPT96kgCLSSvxPT9WTWGTk4G-xeqgch3wvRmKRYp6kg/viewform" target="_blank" rel="noopener">Get a Quote ↗</a>
           </div>
         </article>
 
@@ -1187,7 +1187,7 @@
             <h3>Influencer Collaboration</h3>
             <p>Influencer sourcing, coordination and brand promotional collaborations planned around your campaign goals and target audience.</p>
             <div class="additional-service-price">Pricing: As per requirement</div>
-            <a class="btn-outline" href="#contact">Get a Quote ↗</a>
+            <a class="btn-outline" href="https://docs.google.com/forms/d/e/1FAIpQLSe4c5jsPT96kgCLSSvxPT9WTWGTk4G-xeqgch3wvRmKRYp6kg/viewform" target="_blank" rel="noopener">Get a Quote ↗</a>
           </div>
         </article>
 
@@ -1201,7 +1201,7 @@
             <h3>Website Designing &amp; Maintenance</h3>
             <p>Professional website design and development, responsive layouts, customization, content updates and ongoing website maintenance.</p>
             <div class="additional-service-price">Pricing: As per requirement</div>
-            <a class="btn-outline" href="#contact">Get a Quote ↗</a>
+            <a class="btn-outline" href="https://docs.google.com/forms/d/e/1FAIpQLSe4c5jsPT96kgCLSSvxPT9WTWGTk4G-xeqgch3wvRmKRYp6kg/viewform" target="_blank" rel="noopener">Get a Quote ↗</a>
           </div>
         </article>
       </div>
@@ -1786,7 +1786,7 @@
           const planName = String(pkg.name || 'Creative Package');
           const planIcon = /basic/i.test(planName) ? '✦' : /growth/i.test(planName) ? '↗' : /premium/i.test(planName) ? '♛' : /platinum/i.test(planName) ? '◆' : '✧';
           const isFeatured = /growth|platinum/i.test(planName) ? ' featured' : '';
-          return `<article class="price-card${isFeatured}"><div class="plan-card-top"><span class="plan-card-icon">${planIcon}</span><span class="plan-card-label">${/basic|growth/i.test(planName)?'STARTUP PLAN':'PROFESSIONAL PLAN'}</span></div><h3>${escapeHTML(planName)}</h3><div class="price-label">${priceHTML}</div>${pkg.description ? `<p>${escapeHTML(pkg.description)}</p>` : ''}${featuresHTML}<a class="package-details-btn" href="#contact">Get Details <span aria-hidden="true">→</span></a></article>`;
+          return `<article class="price-card${isFeatured}"><div class="plan-card-top"><span class="plan-card-icon">${planIcon}</span><span class="plan-card-label">${/basic|growth/i.test(planName)?'STARTUP PLAN':'PROFESSIONAL PLAN'}</span></div><h3>${escapeHTML(planName)}</h3><div class="price-label">${priceHTML}</div>${pkg.description ? `<p>${escapeHTML(pkg.description)}</p>` : ''}${featuresHTML}<a class="package-details-btn" href="https://docs.google.com/forms/d/e/1FAIpQLSe4c5jsPT96kgCLSSvxPT9WTWGTk4G-xeqgch3wvRmKRYp6kg/viewform" target="_blank" rel="noopener">Get Details <span aria-hidden="true">→</span></a></article>`;
         }
         const startup = data.filter(pkg => /basic|growth/i.test(pkg.name || ''));
         const professional = data.filter(pkg => /premium|platinum/i.test(pkg.name || ''));
@@ -1813,10 +1813,10 @@
         grid.innerHTML = groupHTML('Startup Plans', startup) + groupHTML('Professional Plans', professional) + (other.length ? groupHTML('More Packages', other) : '') + `
           <section class="comparison-wrap"><div class="pricing-section-heading"><span class="heading-mark">▤</span><div><h3 class="comparison-title">Pricing Comparison</h3><p class="pricing-section-note">See the individual value, your package price and total savings</p></div></div><div class="comparison-table-shell"><table class="comparison-table"><thead><tr><th>Package</th><th>Included Content</th><th>Individual Value</th><th>Package Price</th><th>You Save</th></tr></thead><tbody>${tableRows}</tbody></table></div></section>
           <section class="individual-plans"><div class="pricing-section-heading"><span class="heading-mark">✦</span><div><h3 class="individual-title">Individual Services</h3><p class="pricing-section-note">Flexible one-time creative services, without a monthly commitment</p></div></div><div class="individual-grid">
-            <article class="individual-card"><span class="individual-icon">▶</span><h4>Professional Reel Production</h4><div class="individual-price">₹2,500</div><p>1 Reel · 30 seconds · Shoot + Editing</p><a class="package-details-btn" href="#contact">Enquire Now <span aria-hidden="true">→</span></a></article>
-            <article class="individual-card"><span class="individual-icon">▧</span><h4>Creative Social Media Post</h4><div class="individual-price">₹500</div><p>1 creative post · Design + Editing</p><a class="package-details-btn" href="#contact">Enquire Now <span aria-hidden="true">→</span></a></article>
-            <article class="individual-card"><span class="individual-icon">✧</span><h4>AI Video</h4><div class="individual-price">₹1,000</div><p>1 AI-generated video · 10 seconds</p><a class="package-details-btn" href="#contact">Enquire Now <span aria-hidden="true">→</span></a></article>
-            <article class="individual-card"><span class="individual-icon">♫</span><h4>Voice / Audio Content</h4><div class="individual-price">Custom Quote</div><p>Personal song or background narration</p><a class="package-details-btn" href="#contact">Enquire Now <span aria-hidden="true">→</span></a></article>
+            <article class="individual-card"><span class="individual-icon">▶</span><h4>Professional Reel Production</h4><div class="individual-price">₹2,500</div><p>1 Reel · 30 seconds · Shoot + Editing</p><a class="package-details-btn" href="https://docs.google.com/forms/d/e/1FAIpQLSe4c5jsPT96kgCLSSvxPT9WTWGTk4G-xeqgch3wvRmKRYp6kg/viewform" target="_blank" rel="noopener">Enquire Now <span aria-hidden="true">→</span></a></article>
+            <article class="individual-card"><span class="individual-icon">▧</span><h4>Creative Social Media Post</h4><div class="individual-price">₹500</div><p>1 creative post · Design + Editing</p><a class="package-details-btn" href="https://docs.google.com/forms/d/e/1FAIpQLSe4c5jsPT96kgCLSSvxPT9WTWGTk4G-xeqgch3wvRmKRYp6kg/viewform" target="_blank" rel="noopener">Enquire Now <span aria-hidden="true">→</span></a></article>
+            <article class="individual-card"><span class="individual-icon">✧</span><h4>AI Video</h4><div class="individual-price">₹1,000</div><p>1 AI-generated video · 10 seconds</p><a class="package-details-btn" href="https://docs.google.com/forms/d/e/1FAIpQLSe4c5jsPT96kgCLSSvxPT9WTWGTk4G-xeqgch3wvRmKRYp6kg/viewform" target="_blank" rel="noopener">Enquire Now <span aria-hidden="true">→</span></a></article>
+            <article class="individual-card"><span class="individual-icon">♫</span><h4>Voice / Audio Content</h4><div class="individual-price">Custom Quote</div><p>Personal song or background narration</p><a class="package-details-btn" href="https://docs.google.com/forms/d/e/1FAIpQLSe4c5jsPT96kgCLSSvxPT9WTWGTk4G-xeqgch3wvRmKRYp6kg/viewform" target="_blank" rel="noopener">Enquire Now <span aria-hidden="true">→</span></a></article>
           </div></section>`;
 
       } catch (error) {
