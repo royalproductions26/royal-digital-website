@@ -1595,6 +1595,15 @@
         if (rdYouTubePlayers[frame.id]) return;
         rdYouTubePlayers[frame.id] = new YT.Player(frame.id, {
           events: {
+            onReady: (event) => {
+              const activeFrame = document.querySelectorAll('#rdPromoStage .rd-promo-slide')[rdPromoIndex]?.querySelector('iframe.rd-promo-youtube');
+              if (activeFrame && activeFrame.id === frame.id) {
+                event.target.mute();
+                event.target.playVideo();
+              } else {
+                event.target.pauseVideo();
+              }
+            },
             onStateChange: (event) => {
               if (event.data === YT.PlayerState.ENDED) {
                 const activeFrame = document.querySelectorAll('#rdPromoStage .rd-promo-slide')[rdPromoIndex]?.querySelector('iframe.rd-promo-youtube');
@@ -1628,8 +1637,12 @@
       if(!slide)return; slide.classList.add('active');
       const frame=slide.querySelector('iframe.rd-promo-youtube');
       if(frame && !frame.src && frame.dataset.src) frame.src=frame.dataset.src;
-      if (frame && rdYouTubeApiReady) initRoyalYouTubePromoPlayers();
       Object.values(rdYouTubePlayers).forEach(player => { try { player.pauseVideo(); } catch (_) {} });
+      if (frame && rdYouTubeApiReady) {
+        initRoyalYouTubePromoPlayers();
+        const activePlayer = rdYouTubePlayers[frame.id];
+        if (activePlayer) { try { activePlayer.mute(); activePlayer.playVideo(); } catch (_) {} }
+      }
       const video=slide.querySelector('video');
       if(video){video.currentTime=0; if(autoplay) video.play().catch(()=>{}); video.onended=()=>renderPromoSlide(rdPromoIndex+1,true);}
     }
@@ -1644,11 +1657,20 @@
         if(error) throw error;
 
         // Accept both hosted MP4 files and YouTube-linked promo records.
+        // Keep the three existing YouTube promo records in the requested brand order.
+        // Any other highlighted videos remain after these three.
+        const promoOrder = (item) => {
+          const label = (item.title || '').toLowerCase();
+          if (/royal\s*productions?|\bproductions?\b/.test(label)) return 0;
+          if (/royal\s*digital\b/.test(label)) return 1;
+          if (/royal\s*events?\b|\bevents?\b/.test(label)) return 2;
+          return 99;
+        };
         rdPromoItems=(data||[]).filter(item=>{
           const hostedVideo=safeMediaURL(item.video_file_url||item.video_url);
           const youtubeVideo=item.media_source==='youtube' && youtubeEmbed(item.youtube_url);
           return Boolean(hostedVideo || youtubeVideo);
-        });
+        }).sort((a,b)=>promoOrder(a)-promoOrder(b) || new Date(a.created_at||0)-new Date(b.created_at||0));
 
         if(!rdPromoItems.length){wrap.hidden=true;return;}
         stage.querySelectorAll('.rd-promo-slide').forEach(el=>el.remove());
@@ -1662,7 +1684,7 @@
           const youtubeSrc=item.media_source==='youtube' ? youtubeEmbed(item.youtube_url, true) : '';
           if(youtubeSrc){
             const frame=document.createElement('iframe');
-            frame.src=youtubeSrc;
+            frame.dataset.src=youtubeSrc;
             frame.className='rd-promo-youtube';
             frame.id='rdPromoYouTube_'+i;
             frame.title=item.title||'Royal Digital promo video';
