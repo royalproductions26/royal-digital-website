@@ -1109,56 +1109,6 @@
     .client-work-card, .spotlight-card { transition:transform .35s ease, box-shadow .35s ease; }
     .client-work-card:hover, .spotlight-card:hover { transform:translateY(-4px); box-shadow:0 16px 40px rgba(0,0,0,.3); }
 
-
-
-    /* CINEMATIC CLIENT WALL — keeps every Supabase logo and client record intact */
-    #clients { position:relative; isolation:isolate; overflow:hidden; }
-    #clients::before { content:""; position:absolute; z-index:-1; inset:8% -10% 0; pointer-events:none;
-      background:radial-gradient(ellipse at 50% 25%,rgba(214,173,96,.13),transparent 48%),
-                 linear-gradient(180deg,transparent,rgba(214,173,96,.035),transparent); }
-    #clients .section-intro { position:relative; padding-left:20px; border-left:2px solid var(--gold); }
-    #clients .section-intro::after { content:"ROYAL DIGITAL  /  BRAND SHOWCASE"; display:block; margin-top:16px;
-      color:rgba(240,210,142,.58); font-size:9px; letter-spacing:3px; }
-    .client-grid { perspective:1100px; }
-    .client-grid .client-card-button {
-      position:relative; isolation:isolate; overflow:hidden; min-height:190px; padding:22px 18px 18px;
-      border:1px solid rgba(214,173,96,.42); border-radius:5px 5px 18px 18px;
-      background:linear-gradient(155deg,rgba(43,35,20,.96),rgba(10,10,10,.98) 58%,rgba(31,24,13,.96));
-      box-shadow:inset 0 1px 0 rgba(255,230,175,.14),0 14px 30px rgba(0,0,0,.35);
-      transform-style:preserve-3d; transition:transform .45s cubic-bezier(.2,.75,.25,1),border-color .35s,box-shadow .35s;
-    }
-    .client-grid .client-card-button::before { content:""; position:absolute; z-index:-1; left:12%; right:12%; top:-42px; height:100px;
-      background:radial-gradient(ellipse,rgba(255,220,145,.24),transparent 68%); filter:blur(13px); opacity:.6; transition:opacity .4s; }
-    .client-grid .client-card-button::after { content:""; position:absolute; z-index:2; top:-40%; bottom:-40%; left:-70%; width:42%;
-      transform:skewX(-22deg); background:linear-gradient(90deg,transparent,rgba(255,235,180,.32),transparent);
-      pointer-events:none; transition:left .9s ease; }
-    .client-grid .client-card-button:hover { transform:translateY(-9px) rotateX(2deg); border-color:#f0d28e;
-      box-shadow:0 20px 42px rgba(0,0,0,.52),0 0 28px rgba(214,173,96,.13),inset 0 1px 0 rgba(255,230,175,.25); }
-    .client-grid .client-card-button:hover::after { left:135%; }
-    .client-grid .client-card-button:hover::before { opacity:1; }
-    .client-grid .client-card-button img { position:relative; z-index:1; width:100%; max-width:220px; height:105px;
-      object-fit:contain; background:#fff; border:1px solid rgba(255,255,255,.15); border-radius:3px; padding:10px;
-      box-shadow:0 8px 24px rgba(0,0,0,.35); }
-    .client-grid .client-view-label { position:relative; z-index:3; display:flex; align-items:center; gap:9px;
-      font-size:10px; letter-spacing:2px; color:#f0d28e; }
-    .client-grid .client-view-label::before { content:""; width:18px; height:1px; background:currentColor; opacity:.75; }
-    .client-grid .client-view-label::after { content:"↗"; font-size:14px; }
-    @media(max-width:700px) {
-      .client-grid { grid-template-columns:repeat(2,minmax(0,1fr)) !important; gap:12px; }
-      .client-grid .client-card-button { min-height:150px; padding:14px 10px 12px; }
-      .client-grid .client-card-button img { height:76px; padding:7px; }
-      .client-grid .client-view-label { font-size:8px; letter-spacing:1px; }
-    }
-
-    /* Tactile click flash for Get Details / enquiry buttons */
-    .package-details-btn,.additional-service-card .btn-outline,.btn,.btn-outline { position:relative; overflow:hidden; -webkit-tap-highlight-color:transparent; }
-    .package-details-btn:active,.additional-service-card .btn-outline:active,.btn:active,.btn-outline:active {
-      transform:translateY(2px) scale(.97); filter:brightness(1.35); box-shadow:0 0 0 4px rgba(214,173,96,.18),0 0 24px rgba(240,210,142,.38);
-    }
-    .rd-click-flash { animation:rdClickFlash .55s ease-out !important; }
-    @keyframes rdClickFlash { 0%{filter:brightness(1);box-shadow:0 0 0 0 rgba(240,210,142,0)} 28%{filter:brightness(1.65);box-shadow:0 0 0 5px rgba(240,210,142,.32),0 0 30px rgba(240,210,142,.55)} 100%{filter:brightness(1);box-shadow:0 0 0 0 rgba(240,210,142,0)} }
-    @media(prefers-reduced-motion:reduce) { .client-grid .client-card-button,.client-grid .client-card-button::after { transition:none!important; } }
-
     /* Vijayapura / Gol Gumbaz identity accent — decorative vector silhouette */
     .about-grid { position:relative; }
     .about-copy::after {
@@ -1193,7 +1143,62 @@
       *, *::before, *::after { scroll-behavior:auto !important; transition-duration:.01ms !important; }
     }
 
-  </style>
+  
+
+/* === CINEMATIC VISIBILITY FIX v4 === */
+.hero { position:relative !important; isolation:isolate !important; }
+/* Keep decorative pseudo-rings behind the actual scene objects */
+.hero::before, .hero::after { z-index:0 !important; }
+.hero-cinema-art { z-index:1 !important; position:absolute !important; inset:0 !important; }
+.hero-cinema-art::before { z-index:1 !important; }
+.hero-art-grid, .hero-light-beam { z-index:2 !important; }
+.hero-camera-module { z-index:5 !important; right:27% !important; top:19% !important; }
+.hero-drone-module { z-index:6 !important; right:5% !important; top:31% !important; width:clamp(130px,17vw,220px) !important; }
+.hero-gumbaz-module { z-index:4 !important; right:4% !important; bottom:-1% !important; width:clamp(210px,27vw,340px) !important; opacity:.88 !important; }
+.hero-content { position:relative !important; z-index:8 !important; }
+.hero-gumbaz-module span { color:#f4d18b !important; text-shadow:0 2px 12px #000 !important; }
+@media(max-width:700px) {
+  .hero { min-height:760px !important; }
+  .hero-content { padding:78px 0 360px !important; }
+  .hero-camera-module { width:150px !important; right:auto !important; left:7% !important; top:auto !important; bottom:150px !important; }
+  .hero-camera-body { height:92px !important; }
+  .hero-camera-lens { width:68px !important; height:68px !important; }
+  .hero-camera-lens b { width:78px !important; height:78px !important; }
+  .hero-drone-module { width:118px !important; right:5% !important; top:auto !important; bottom:230px !important; }
+  .hero-gumbaz-module { width:190px !important; right:4% !important; bottom:0 !important; opacity:.9 !important; }
+  .hero-scene-label { top:auto !important; right:6% !important; bottom:335px !important; font-size:8px !important; }
+  .hero-light-one { right:35% !important; }
+}
+
+/* Cinematic client gallery: retain original logo image/data and portfolio click targets */
+#clients .section-intro { position:relative; }
+#clients .section-intro::after { content:"ROYAL DIGITAL  /  BRAND PARTNERS"; display:block; margin-top:18px; color:rgba(240,210,142,.55); font-size:9px; letter-spacing:3px; }
+.client-grid { gap:14px !important; }
+.client-grid .client-card-button {
+  position:relative !important; isolation:isolate !important; overflow:hidden !important;
+  min-height:190px !important; min-width:220px !important; padding:18px !important;
+  border:1px solid rgba(214,173,96,.38) !important; border-radius:14px !important;
+  background:radial-gradient(ellipse at 50% 0%,rgba(214,173,96,.17),transparent 58%),linear-gradient(145deg,#1a1710,#080808 72%) !important;
+  box-shadow:inset 0 1px rgba(255,230,170,.08),0 15px 35px rgba(0,0,0,.28) !important;
+  transition:transform .4s ease,border-color .4s ease,box-shadow .4s ease !important;
+}
+.client-grid .client-card-button::before { content:""; position:absolute; inset:9px; border:1px solid rgba(214,173,96,.16); border-radius:9px; pointer-events:none; z-index:-0; }
+.client-grid .client-card-button::after { content:""; position:absolute; top:-40%; bottom:-40%; left:-70%; width:42%; transform:skewX(-22deg); background:linear-gradient(90deg,transparent,rgba(255,226,155,.26),transparent); transition:left .85s ease; pointer-events:none; }
+.client-grid .client-card-button:hover { transform:translateY(-8px) scale(1.015) !important; border-color:#e5c16d !important; box-shadow:0 18px 48px rgba(0,0,0,.55),0 0 28px rgba(214,173,96,.16) !important; }
+.client-grid .client-card-button:hover::after { left:135%; }
+.client-grid .client-card-button img { position:relative; z-index:1; width:100% !important; max-width:190px !important; height:100px !important; object-fit:contain !important; padding:9px !important; background:#fff !important; border-radius:8px !important; box-shadow:0 8px 25px rgba(0,0,0,.35) !important; }
+.client-grid .client-view-label { position:relative; z-index:1; color:#f0d28e !important; font-size:10px !important; letter-spacing:2px !important; }
+@media(max-width:700px) { .client-grid .client-card-button { min-width:190px !important; min-height:165px !important; } }
+
+/* Visible tap feedback on every enquiry/details CTA */
+a.package-details-btn, .price-card .package-details-btn, .individual-card .package-details-btn,
+a.btn, a.btn-outline, button.btn, button.btn-outline { position:relative; overflow:hidden; -webkit-tap-highlight-color:transparent; transition:transform .14s ease,filter .14s ease,box-shadow .14s ease; }
+a.package-details-btn:active, .price-card .package-details-btn:active, .individual-card .package-details-btn:active,
+a.btn:active, a.btn-outline:active, button.btn:active, button.btn-outline:active { transform:scale(.96) !important; filter:brightness(1.35) !important; box-shadow:0 0 0 4px rgba(240,210,142,.22),0 0 26px rgba(214,173,96,.65) !important; }
+.rd-tap-flash { animation:rdTapFlash .55s ease-out !important; }
+@keyframes rdTapFlash { 0%{filter:brightness(1);box-shadow:0 0 0 0 rgba(240,210,142,0)} 22%{filter:brightness(1.65);box-shadow:0 0 0 6px rgba(240,210,142,.28),0 0 34px rgba(214,173,96,.8)} 100%{filter:brightness(1);box-shadow:0 0 0 0 rgba(240,210,142,0)} }
+
+</style>
 </head>
 
 <body>
@@ -2087,17 +2092,20 @@
     loadRoyalPromoSlider();
     loadClients();
     loadPackages();
-
-    // Visible tap/click feedback for all enquiry and package detail actions.
-    document.addEventListener('click', function (event) {
-      const target = event.target.closest('.package-details-btn, .additional-service-card .btn-outline, .hero-buttons .btn, .hero-buttons .btn-outline');
-      if (!target) return;
-      target.classList.remove('rd-click-flash');
-      void target.offsetWidth;
-      target.classList.add('rd-click-flash');
-      window.setTimeout(function(){ target.classList.remove('rd-click-flash'); }, 600);
-    });
   </script>
+
+
+<script>
+/* Delegated click feedback: works for dynamically-rendered Supabase package cards too. */
+document.addEventListener('click', function (event) {
+  const target = event.target.closest('a.package-details-btn, a.btn, a.btn-outline, button.btn, button.btn-outline');
+  if (!target) return;
+  target.classList.remove('rd-tap-flash');
+  void target.offsetWidth;
+  target.classList.add('rd-tap-flash');
+  window.setTimeout(function(){ target.classList.remove('rd-tap-flash'); }, 650);
+}, true);
+</script>
 
 </body>
 </html>
