@@ -593,51 +593,6 @@
       max-width: 600px;
     }
 
-
-    /* Single Google Form entry point: Contact section only */
-    .submit-enquiries-toggle {
-      display: inline-flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 18px;
-      min-width: 220px;
-      margin-top: 16px;
-      padding: 7px 9px 7px 19px;
-      border: 1px solid rgba(212,175,55,.75);
-      border-radius: 999px;
-      background: linear-gradient(135deg, #f2d68d, #c49a3a);
-      color: #100d06 !important;
-      font-size: 13px;
-      font-weight: 850;
-      letter-spacing: .2px;
-      box-shadow: 0 7px 22px rgba(212,175,55,.16);
-      transition: transform .25s ease, box-shadow .25s ease;
-    }
-    .submit-enquiries-toggle:hover {
-      transform: translateY(-2px);
-      box-shadow: 0 10px 26px rgba(212,175,55,.25);
-    }
-    .submit-enquiries-toggle .toggle-track {
-      width: 43px;
-      height: 25px;
-      padding: 3px;
-      display: inline-flex;
-      align-items: center;
-      border-radius: 999px;
-      background: rgba(16,13,6,.82);
-      flex: 0 0 auto;
-    }
-    .submit-enquiries-toggle .toggle-knob {
-      width: 19px;
-      height: 19px;
-      display: block;
-      border-radius: 50%;
-      background: #f7e7b7;
-      box-shadow: 0 1px 4px rgba(0,0,0,.3);
-      transition: transform .25s ease;
-    }
-    .submit-enquiries-toggle:hover .toggle-knob { transform: translateX(18px); }
-
     /* CONTACT */
 
     .contact-grid {
@@ -1007,6 +962,143 @@
     .client-work-card .instagram-embed-frame { display: block; width: 100%; height: 760px; max-height: 82vh; min-height: 620px; aspect-ratio: auto; border: 0; border-radius: 8px; background: #fff; }
     @media (max-width: 700px) { .client-work-card .instagram-embed-frame { height: 760px; max-height: 78vh; min-height: 600px; } }
 
+
+    /* ROYAL DIGITAL CINEMATIC MOTION LAYER — additive only; no content/data changes */
+    .hero::before {
+      content: "";
+      position: absolute;
+      width: clamp(230px, 34vw, 470px);
+      aspect-ratio: 1;
+      right: max(3vw, calc((100vw - 1120px) / 2));
+      top: 50%;
+      transform: translateY(-50%);
+      border: 1px solid rgba(214,173,96,.22);
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(214,173,96,.12) 0 2%, transparent 3% 34%, rgba(214,173,96,.08) 35% 36%, transparent 37%), conic-gradient(from 0deg, transparent, rgba(214,173,96,.18), transparent 22%);
+      box-shadow: 0 0 80px rgba(214,173,96,.08), inset 0 0 45px rgba(214,173,96,.06);
+      animation: rdLensPulse 6s ease-in-out infinite;
+      pointer-events: none;
+    }
+    .hero::after {
+      content: "";
+      position: absolute;
+      width: clamp(170px, 25vw, 330px);
+      height: clamp(170px, 25vw, 330px);
+      right: max(8vw, calc((100vw - 1020px) / 2));
+      top: 50%;
+      transform: translateY(-50%);
+      opacity: .55;
+      pointer-events: none;
+      background-repeat: no-repeat;
+      background-position: center;
+      background-size: contain;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 300'%3E%3Cg fill='none' stroke='%23d6ad60' stroke-width='1.5' opacity='.7'%3E%3Cpath d='M150 42a108 108 0 1 0 0 216a108 108 0 1 0 0-216Z' stroke-dasharray='3 8'/%3E%3Cpath d='M150 28v22M150 250v22M28 150h22M250 150h22M64 64l15 15M221 221l15 15M236 64l-15 15M79 221l-15 15'/%3E%3Cpath d='M130 150h40M150 130v40'/%3E%3C/g%3E%3C/svg%3E");
+      animation: rdFocusScan 9s linear infinite;
+    }
+    .hero-content { position: relative; z-index: 2; }
+    @keyframes rdLensPulse { 0%,100%{opacity:.45;scale:.96} 50%{opacity:.95;scale:1.04} }
+    @keyframes rdFocusScan { 0%{rotate:0deg;scale:.96} 50%{rotate:180deg;scale:1.03} 100%{rotate:360deg;scale:.96} }
+
+    /* Camera-focus corners on service tiles */
+    .service-card, .additional-service-card, .client-work-card, .spotlight-card {
+      position: relative;
+      overflow: hidden;
+      isolation: isolate;
+    }
+    .service-card::before, .additional-service-card::before {
+      content: "";
+      position: absolute;
+      inset: 12px;
+      pointer-events: none;
+      opacity: 0;
+      background: linear-gradient(var(--gold),var(--gold)) left top/20px 1px no-repeat,
+                  linear-gradient(var(--gold),var(--gold)) left top/1px 20px no-repeat,
+                  linear-gradient(var(--gold),var(--gold)) right top/20px 1px no-repeat,
+                  linear-gradient(var(--gold),var(--gold)) right top/1px 20px no-repeat,
+                  linear-gradient(var(--gold),var(--gold)) left bottom/20px 1px no-repeat,
+                  linear-gradient(var(--gold),var(--gold)) left bottom/1px 20px no-repeat,
+                  linear-gradient(var(--gold),var(--gold)) right bottom/20px 1px no-repeat,
+                  linear-gradient(var(--gold),var(--gold)) right bottom/1px 20px no-repeat;
+      transition: opacity .35s ease, inset .35s ease;
+      z-index: 3;
+    }
+    .service-card:hover::before, .additional-service-card:hover::before { opacity:.8; inset:8px; }
+    .service-card, .additional-service-card { transition: transform .35s ease, border-color .35s ease, box-shadow .35s ease; }
+    .service-card:hover, .additional-service-card:hover { transform: translateY(-7px); border-color:rgba(214,173,96,.65); box-shadow:0 18px 48px rgba(0,0,0,.35),0 0 28px rgba(214,173,96,.08); }
+    .service-card::after {
+      content: "REC  ●";
+      position: absolute;
+      right: 20px;
+      top: 17px;
+      color: var(--gold);
+      font: 700 9px/1 'DM Sans',sans-serif;
+      letter-spacing: 2px;
+      opacity: .0;
+      transition: opacity .3s ease;
+    }
+    .service-card:hover::after { opacity:.75; animation: rdRecBlink 1s steps(2,end) infinite; }
+    @keyframes rdRecBlink { 50%{opacity:.2} }
+
+    /* Drone pass accent on Drone Shoot card */
+    .additional-service-card:first-child::after {
+      content: "✦  DRONE / AERIAL";
+      position:absolute;
+      right:18px;
+      top:20px;
+      color:var(--gold-light);
+      font-size:9px;
+      letter-spacing:2px;
+      opacity:.7;
+      animation: rdDronePass 5s ease-in-out infinite;
+      pointer-events:none;
+    }
+    @keyframes rdDronePass { 0%,100%{transform:translateX(12px);opacity:.25} 50%{transform:translateX(-8px);opacity:.9} }
+
+    /* Client showcase: subtle studio-light sweep, never alters stored logos */
+    .client-card-button { position:relative; overflow:hidden; }
+    .client-card-button::after {
+      content:""; position:absolute; inset:-40% auto -40% -55%; width:35%;
+      transform:skewX(-22deg); background:linear-gradient(90deg,transparent,rgba(240,210,142,.18),transparent);
+      transition:left .75s ease; pointer-events:none;
+    }
+    .client-card-button:hover::after { left:130%; }
+    .client-work-card, .spotlight-card { transition:transform .35s ease, box-shadow .35s ease; }
+    .client-work-card:hover, .spotlight-card:hover { transform:translateY(-4px); box-shadow:0 16px 40px rgba(0,0,0,.3); }
+
+    /* Vijayapura / Gol Gumbaz identity accent — decorative vector silhouette */
+    .about-grid { position:relative; }
+    .about-copy::after {
+      content:"VIJAYAPURA  •  GOL GUMBAZ";
+      display:block;
+      width:max-content;
+      max-width:100%;
+      margin-top:22px;
+      padding:8px 13px 8px 34px;
+      border:1px solid rgba(214,173,96,.28);
+      border-radius:30px;
+      color:var(--gold-light);
+      font-size:9px;
+      font-weight:700;
+      letter-spacing:2px;
+      background-color:rgba(214,173,96,.04);
+      background-repeat:no-repeat;
+      background-position:11px center;
+      background-size:16px 16px;
+      background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3 20h18M5 20V12h14v8M7 12c0-5 3-8 5-8s5 3 5 8M10 12V9m4 3V9M9 20v-4h6v4' fill='none' stroke='%23d6ad60' stroke-width='1.5'/%3E%3C/svg%3E");
+    }
+
+    @media (max-width:700px) {
+      .hero { min-height:560px; }
+      .hero::before { width:210px; right:-55px; top:20%; transform:none; opacity:.45; }
+      .hero::after { width:175px; height:175px; right:-38px; top:20%; transform:none; opacity:.38; }
+      .hero-content { padding:115px 0 75px; }
+      .service-card:hover, .additional-service-card:hover, .client-work-card:hover, .spotlight-card:hover { transform:none; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .hero::before, .hero::after, .additional-service-card:first-child::after, .service-card:hover::after { animation:none !important; }
+      *, *::before, *::after { scroll-behavior:auto !important; transition-duration:.01ms !important; }
+    }
+
   </style>
 </head>
 
@@ -1369,11 +1461,6 @@
             DM Us on Instagram
           </a>
 
-          <a class="submit-enquiries-toggle" href="https://docs.google.com/forms/d/e/1FAIpQLSe4c5jsPT96kgCLSSvxPT9WTWGTk4G-xeqgch3wvRmKRYp6kg/viewform" target="_blank" rel="noopener" aria-label="Submit Enquiries - open Royal Digital enquiry form">
-            <span>Submit Enquiries</span>
-            <span class="toggle-track" aria-hidden="true"><span class="toggle-knob"></span></span>
-          </a>
-
           <a class="btn-outline" href="https://g.page/r/CeCryu6WbIyoEBI/review" target="_blank" rel="noopener" style="display:inline-flex;margin-top:12px;">
             Leave Us a Google Review
           </a>
@@ -1595,15 +1682,6 @@
         if (rdYouTubePlayers[frame.id]) return;
         rdYouTubePlayers[frame.id] = new YT.Player(frame.id, {
           events: {
-            onReady: (event) => {
-              const activeFrame = document.querySelectorAll('#rdPromoStage .rd-promo-slide')[rdPromoIndex]?.querySelector('iframe.rd-promo-youtube');
-              if (activeFrame && activeFrame.id === frame.id) {
-                event.target.mute();
-                event.target.playVideo();
-              } else {
-                event.target.pauseVideo();
-              }
-            },
             onStateChange: (event) => {
               if (event.data === YT.PlayerState.ENDED) {
                 const activeFrame = document.querySelectorAll('#rdPromoStage .rd-promo-slide')[rdPromoIndex]?.querySelector('iframe.rd-promo-youtube');
@@ -1637,12 +1715,8 @@
       if(!slide)return; slide.classList.add('active');
       const frame=slide.querySelector('iframe.rd-promo-youtube');
       if(frame && !frame.src && frame.dataset.src) frame.src=frame.dataset.src;
+      if (frame && rdYouTubeApiReady) initRoyalYouTubePromoPlayers();
       Object.values(rdYouTubePlayers).forEach(player => { try { player.pauseVideo(); } catch (_) {} });
-      if (frame && rdYouTubeApiReady) {
-        initRoyalYouTubePromoPlayers();
-        const activePlayer = rdYouTubePlayers[frame.id];
-        if (activePlayer) { try { activePlayer.mute(); activePlayer.playVideo(); } catch (_) {} }
-      }
       const video=slide.querySelector('video');
       if(video){video.currentTime=0; if(autoplay) video.play().catch(()=>{}); video.onended=()=>renderPromoSlide(rdPromoIndex+1,true);}
     }
@@ -1657,20 +1731,11 @@
         if(error) throw error;
 
         // Accept both hosted MP4 files and YouTube-linked promo records.
-        // Keep the three existing YouTube promo records in the requested brand order.
-        // Any other highlighted videos remain after these three.
-        const promoOrder = (item) => {
-          const label = (item.title || '').toLowerCase();
-          if (/royal\s*productions?|\bproductions?\b/.test(label)) return 0;
-          if (/royal\s*digital\b/.test(label)) return 1;
-          if (/royal\s*events?\b|\bevents?\b/.test(label)) return 2;
-          return 99;
-        };
         rdPromoItems=(data||[]).filter(item=>{
           const hostedVideo=safeMediaURL(item.video_file_url||item.video_url);
           const youtubeVideo=item.media_source==='youtube' && youtubeEmbed(item.youtube_url);
           return Boolean(hostedVideo || youtubeVideo);
-        }).sort((a,b)=>promoOrder(a)-promoOrder(b) || new Date(a.created_at||0)-new Date(b.created_at||0));
+        });
 
         if(!rdPromoItems.length){wrap.hidden=true;return;}
         stage.querySelectorAll('.rd-promo-slide').forEach(el=>el.remove());
@@ -1684,7 +1749,7 @@
           const youtubeSrc=item.media_source==='youtube' ? youtubeEmbed(item.youtube_url, true) : '';
           if(youtubeSrc){
             const frame=document.createElement('iframe');
-            frame.dataset.src=youtubeSrc;
+            frame.src=youtubeSrc;
             frame.className='rd-promo-youtube';
             frame.id='rdPromoYouTube_'+i;
             frame.title=item.title||'Royal Digital promo video';
