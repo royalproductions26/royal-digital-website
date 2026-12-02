@@ -495,6 +495,13 @@
     .plan-card-top { display:flex; align-items:center; gap:9px; margin-bottom:15px; }
     .plan-card-icon { width:34px; height:34px; display:grid; place-items:center; border-radius:10px; color:var(--gold); background:rgba(212,175,55,.11); border:1px solid rgba(212,175,55,.35); font-size:17px; }
     .plan-card-label { color:#bda96e; font-size:9px; font-weight:800; letter-spacing:1.5px; }
+    .plan-value { margin-top:16px; color:#c8c0ad; font-size:12px; background:rgba(255,255,255,.045); border-radius:20px; padding:5px 10px; }
+    .plan-value s { color:#f1e9d8; font-weight:700; }
+    .plan-discount { display:inline-block; margin-top:7px; padding:4px 15px; border-radius:20px; background:linear-gradient(135deg,#f4d66f,#d39a20); color:#171006; font-size:12px; font-weight:900; letter-spacing:.4px; }
+    .plan-savings { width:100%; margin-top:7px; padding:7px 10px; border:1px solid rgba(212,175,55,.55); border-radius:10px; color:#f2d77f; text-align:center; font-size:13px; font-weight:900; background:rgba(212,175,55,.07); }
+    .price-label small { display:block; margin-top:1px; color:#c5b78f; font-size:10px; font-weight:700; letter-spacing:1px; }
+    .price-card .package-features { margin-top:14px; }
+
     .price-card .package-details-btn { border-radius:9px; background:linear-gradient(135deg,#f2d68d,#c49a3a); border-color:#e4c36d; padding:12px 18px; box-shadow:0 6px 18px rgba(212,175,55,.13); }
     .price-card .package-details-btn span { margin-left:8px; font-size:16px; }
     @media(max-width:600px) { .price-card { padding:15px 12px; border-radius:12px; } .price-card h3 { font-size:15px; } .price-label { font-size:17px; } .package-features { font-size:10px; padding-left:14px; } .package-features li { margin-bottom:6px; line-height:1.4; } .price-card p { font-size:10px; margin-bottom:12px; } .price-card .package-details-btn { width:100%; padding:9px 5px; font-size:10px; } .plan-card-icon { width:27px;height:27px;font-size:13px; } .plan-card-label { font-size:7px;letter-spacing:.8px; } }
@@ -2040,19 +2047,83 @@ a.btn:active, a.btn-outline:active, button.btn:active, button.btn-outline:active
           return;
         }
 
-        function packageCard(pkg) {
-          const price = Number(pkg.starting_price);
-          const priceHTML = Number.isFinite(price) && price > 0 ? `Starting ₹${price.toLocaleString('en-IN')}` : 'Custom Quote';
-          const rawFeatures = Array.isArray(pkg.features) ? pkg.features : (pkg.features ? [pkg.features] : []);
-          let features = rawFeatures.flatMap(item => String(item || '').split(/[\r\n]+|[•;]+/)).map(item => item.trim()).filter(Boolean);
-          if (features.length === 1) {
-            features = features[0].split(/(?=\s*(?:\d+\s+(?:Professional Videos|Premium Creative Posts|Creative Social Media Posts|AI Videos|Extended Videos)|Basic Captions|Advanced Captions|Basic Content Planning|Content Planning|Strategic Content Planning|Monthly Content Shoot|Monthly Shoot|Professional Video Editing|Social Media Content Planning|Brand-focused Content|Brand Promotion|Creative Brand Promotion|Creative Campaign Planning|Brand Growth Strategy|Dedicated Priority Support|Priority Creative Support|Priority Support|Complete Social Media Management|Performance Monitoring))/i).map(item => item.trim()).filter(Boolean);
+        const planSpecs = {
+          basic: {
+            price: 7499, value: 12000, discount: "37%", savings: 4501,
+            content: "4 Videos + 4 Posts",
+            features: [
+              "4 Professional Videos (30 sec each)",
+              "4 Creative Social Media Posts",
+              "Basic Captions",
+              "Basic Content Planning",
+              "Monthly Content Shoot",
+              "Professional Video Editing"
+            ]
+          },
+          growth: {
+            price: 11999, value: 18000, discount: "33%", savings: 6001,
+            content: "6 Videos + 6 Posts",
+            features: [
+              "6 Professional Videos (30 sec each)",
+              "6 Premium Creative Posts",
+              "Professional Video Editing",
+              "Basic Captions",
+              "Monthly Content Shoot",
+              "Content Planning",
+              "Brand-focused Content"
+            ]
+          },
+          premium: {
+            price: 17999, value: 27000, discount: "33%", savings: 9001,
+            content: "8 Videos + 8 Posts",
+            features: [
+              "8 Professional Videos",
+              "8 Premium Creative Posts",
+              "Professional Captions & Hashtags",
+              "Up to 2 Extended Videos (60 sec)",
+              "Up to 2 AI Videos (included within total video count)",
+              "Strategic Content Planning",
+              "Monthly Content Shoot",
+              "Creative Brand Promotion"
+            ]
+          },
+          platinum: {
+            price: 24999, value: 40000, discount: "37%", savings: 15001,
+            content: "10 Videos + 10 Posts",
+            features: [
+              "10 Professional Videos",
+              "10 Premium Creative Posts",
+              "Professional Captions & Hashtags",
+              "Up to 3 Extended Videos (60 sec)",
+              "Up to 3 AI Videos (included within total video count)",
+              "Advanced Content Planning & Strategy",
+              "Monthly Shoot & Professional Editing",
+              "Creative Campaign Planning",
+              "Brand Growth Strategy",
+              "Dedicated Priority Support"
+            ]
           }
-          const featuresHTML = features.length ? `<ul class="package-features">${features.map(feature => `<li>${escapeHTML(feature)}</li>`).join('')}</ul>` : '';
+        };
+
+        function getPlanKey(pkg) {
+          const name = String(pkg.name || '').toLowerCase();
+          return ['platinum', 'premium', 'growth', 'basic'].find(key => name.includes(key)) || null;
+        }
+
+        const money = value => `₹${Number(value).toLocaleString('en-IN')}`;
+
+        function packageCard(pkg) {
           const planName = String(pkg.name || 'Creative Package');
-          const planIcon = /basic/i.test(planName) ? '✦' : /growth/i.test(planName) ? '↗' : /premium/i.test(planName) ? '♛' : /platinum/i.test(planName) ? '◆' : '✧';
+          const key = getPlanKey(pkg);
+          const spec = key ? planSpecs[key] : null;
+          const price = spec ? spec.price : Number(pkg.starting_price);
+          const priceHTML = Number.isFinite(price) && price > 0 ? `${money(price)} <small>/ MONTH</small>` : 'Custom Quote';
+          const features = spec ? spec.features : (Array.isArray(pkg.features) ? pkg.features : (pkg.features ? [pkg.features] : []));
+          const featuresHTML = features.length ? `<ul class="package-features">${features.map(feature => `<li>${escapeHTML(feature)}</li>`).join('')}</ul>` : '';
+          const planIcon = key === 'basic' ? '🥉' : key === 'growth' ? '🥈' : key === 'premium' ? '♛' : key === 'platinum' ? '💎' : '✧';
           const isFeatured = /growth|platinum/i.test(planName) ? ' featured' : '';
-          return `<article class="price-card${isFeatured}"><div class="plan-card-top"><span class="plan-card-icon">${planIcon}</span><span class="plan-card-label">${/basic|growth/i.test(planName)?'STARTUP PLAN':'PROFESSIONAL PLAN'}</span></div><h3>${escapeHTML(planName)}</h3><div class="price-label">${priceHTML}</div>${pkg.description ? `<p>${escapeHTML(pkg.description)}</p>` : ''}${featuresHTML}<a class="package-details-btn" href="#contact">Get Details <span aria-hidden="true">→</span></a></article>`;
+          const valueHTML = spec ? `<div class="plan-value">Individual Value: <s>${money(spec.value)}</s></div><div class="plan-discount">${spec.discount} OFF</div><div class="plan-savings">You Save ${money(spec.savings)}</div>` : '';
+          return `<article class="price-card${isFeatured}"><div class="plan-card-top"><span class="plan-card-icon">${planIcon}</span><span class="plan-card-label">${/basic|growth/i.test(planName)?'STARTUP PLAN':'PROFESSIONAL PLAN'}</span></div><h3>${escapeHTML(planName)}</h3><div class="price-label">${priceHTML}</div>${pkg.description ? `<p>${escapeHTML(pkg.description)}</p>` : ''}${featuresHTML}${valueHTML}<a class="package-details-btn" href="#contact">Get Details <span aria-hidden="true">→</span></a></article>`;
         }
         const startup = data.filter(pkg => /basic|growth/i.test(pkg.name || ''));
         const professional = data.filter(pkg => /premium|platinum/i.test(pkg.name || ''));
@@ -2063,18 +2134,13 @@ a.btn:active, a.btn-outline:active, button.btn:active, button.btn-outline:active
           const isStartup = title === 'Startup Plans';
           return `<section class="package-group"><div class="package-group-heading"><span class="package-group-index">${isStartup?'01':'02'}</span><div><h3 class="package-group-title">${title}</h3><p class="package-group-subtitle">${isStartup?'A strong start for ambitious new businesses':'Advanced creative support for growing brands'}</p></div></div><div class="package-group-grid">${items.map(packageCard).join('')}</div></section>`;
         }
-        const packageValues = { basic:12000, growth:18000, premium:27000, platinum:40000 };
-        const money = value => `₹${Number(value).toLocaleString('en-IN')}`;
         const tableRows = data.map(pkg => {
-          const price = Number(pkg.starting_price);
+          const key = getPlanKey(pkg);
+          const spec = key ? planSpecs[key] : null;
+          const price = spec ? spec.price : Number(pkg.starting_price);
           const priceText = Number.isFinite(price) && price > 0 ? money(price) : 'Custom Quote';
-          const name = String(pkg.name || '').toLowerCase();
-          const key = Object.keys(packageValues).find(k => name.includes(k));
-          const individualValue = key ? packageValues[key] : null;
-          const savings = individualValue !== null && Number.isFinite(price) ? individualValue - price : null;
-          const features = Array.isArray(pkg.features) ? pkg.features.join(', ') : String(pkg.features || 'Custom content plan');
-          const compact = features.replace(/[\r\n]+/g, ' ').replace(/[•;]/g, ' · ');
-          return `<tr><td>${escapeHTML(pkg.name || 'Package')}</td><td>${escapeHTML(compact.slice(0,150))}${compact.length>150?'…':''}</td><td>${individualValue !== null ? money(individualValue) : '—'}</td><td class="comparison-discount-price">${priceText}</td><td class="comparison-savings">${savings !== null && savings >= 0 ? money(savings) : '—'}</td></tr>`;
+          const features = spec ? spec.content : (Array.isArray(pkg.features) ? pkg.features.join(', ') : String(pkg.features || 'Custom content plan'));
+          return `<tr><td>${escapeHTML(pkg.name || 'Package')}</td><td>${escapeHTML(features)}</td><td>${spec ? money(spec.value) : '—'}</td><td class="comparison-discount-price">${priceText}</td><td class="comparison-savings">${spec ? money(spec.savings) : '—'}</td></tr>`;
         }).join('');
         grid.innerHTML = groupHTML('Startup Plans', startup) + groupHTML('Professional Plans', professional) + (other.length ? groupHTML('More Packages', other) : '') + `
           <section class="comparison-wrap"><div class="pricing-section-heading"><span class="heading-mark">▤</span><div><h3 class="comparison-title">Pricing Comparison</h3><p class="pricing-section-note">See the individual value, your package price and total savings</p></div></div><div class="comparison-table-shell"><table class="comparison-table"><thead><tr><th>Package</th><th>Included Content</th><th>Individual Value</th><th>Package Price</th><th>You Save</th></tr></thead><tbody>${tableRows}</tbody></table></div></section>
