@@ -429,6 +429,14 @@
     .package-group-title { color:#f8e5ae; font-size:clamp(20px,2.4vw,27px); margin:0; letter-spacing:.2px; }
     .package-group-subtitle { color:#999; font-size:12px; margin:4px 0 0; letter-spacing:.35px; }
     .package-group-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px; align-items:stretch; }
+    .package-group-grid-all { grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; }
+    .package-group-grid-all .price-card { padding:18px 14px; }
+    .package-group-grid-all .package-features { font-size:12px; }
+    @media (max-width:900px) {
+      .package-group-grid-all { display:flex; overflow-x:auto; gap:12px; padding:2px 2px 14px; scroll-snap-type:x mandatory; overscroll-behavior-x:contain; -webkit-overflow-scrolling:touch; }
+      .package-group-grid-all .price-card { flex:0 0 min(72vw,280px); scroll-snap-align:start; }
+    }
+
     .comparison-wrap { margin:0 0 48px; padding:24px; border-radius:20px; border:1px solid rgba(212,175,55,.35); background:linear-gradient(145deg,#15130e,#090909 75%); box-shadow:0 18px 45px rgba(0,0,0,.3); }
     .pricing-section-heading { display:flex; align-items:center; gap:12px; margin:0 0 18px; }
     .pricing-section-heading .heading-mark { width:36px; height:36px; display:grid; place-items:center; border-radius:11px; background:rgba(212,175,55,.12); color:var(--gold); border:1px solid rgba(212,175,55,.4); font-size:17px; }
@@ -1184,25 +1192,59 @@
   .hero-light-one { right:35% !important; }
 }
 
-/* Cinematic client gallery: retain original logo image/data and portfolio click targets */
-#clients .section-intro { position:relative; }
-#clients .section-intro::after { content:"ROYAL DIGITAL  /  BRAND PARTNERS"; display:block; margin-top:18px; color:rgba(240,210,142,.55); font-size:9px; letter-spacing:3px; }
-.client-grid { gap:14px !important; }
-.client-grid .client-card-button {
-  position:relative !important; isolation:isolate !important; overflow:hidden !important;
-  min-height:190px !important; min-width:220px !important; padding:18px !important;
-  border:1px solid rgba(214,173,96,.38) !important; border-radius:14px !important;
-  background:radial-gradient(ellipse at 50% 0%,rgba(214,173,96,.17),transparent 58%),linear-gradient(145deg,#1a1710,#080808 72%) !important;
-  box-shadow:inset 0 1px rgba(255,230,170,.08),0 15px 35px rgba(0,0,0,.28) !important;
-  transition:transform .4s ease,border-color .4s ease,box-shadow .4s ease !important;
+/* CLIENT LOGOS: restore the clean, non-overlapping layout */
+#clients .section-intro::after { content:none !important; }
+.client-grid {
+  display:grid !important;
+  grid-template-columns:repeat(3,minmax(0,1fr)) !important;
+  grid-auto-flow:row !important;
+  grid-auto-columns:auto !important;
+  overflow:visible !important;
+  gap:16px !important;
+  padding:4px 2px 18px !important;
 }
-.client-grid .client-card-button::before { content:""; position:absolute; inset:9px; border:1px solid rgba(214,173,96,.16); border-radius:9px; pointer-events:none; z-index:-0; }
-.client-grid .client-card-button::after { content:""; position:absolute; top:-40%; bottom:-40%; left:-70%; width:42%; transform:skewX(-22deg); background:linear-gradient(90deg,transparent,rgba(255,226,155,.26),transparent); transition:left .85s ease; pointer-events:none; }
-.client-grid .client-card-button:hover { transform:translateY(-8px) scale(1.015) !important; border-color:#e5c16d !important; box-shadow:0 18px 48px rgba(0,0,0,.55),0 0 28px rgba(214,173,96,.16) !important; }
-.client-grid .client-card-button:hover::after { left:135%; }
-.client-grid .client-card-button img { position:relative; z-index:1; width:100% !important; max-width:190px !important; height:100px !important; object-fit:contain !important; padding:9px !important; background:#fff !important; border-radius:8px !important; box-shadow:0 8px 25px rgba(0,0,0,.35) !important; }
-.client-grid .client-view-label { position:relative; z-index:1; color:#f0d28e !important; font-size:10px !important; letter-spacing:2px !important; }
-@media(max-width:700px) { .client-grid .client-card-button { min-width:190px !important; min-height:165px !important; } }
+.client-grid > * { min-width:0 !important; }
+.client-grid .client-card-button {
+  position:relative !important;
+  isolation:auto !important;
+  overflow:hidden !important;
+  width:100% !important;
+  min-width:0 !important;
+  min-height:135px !important;
+  padding:18px !important;
+  border:1px solid var(--line) !important;
+  border-radius:5px !important;
+  background:#111 !important;
+  box-shadow:none !important;
+  transition:border-color .25s ease, background .25s ease !important;
+}
+.client-grid .client-card-button::before,
+.client-grid .client-card-button::after { content:none !important; display:none !important; }
+.client-grid .client-card-button:hover { transform:none !important; border-color:var(--gold) !important; box-shadow:none !important; }
+.client-grid .client-card-button img {
+  position:static !important;
+  z-index:auto !important;
+  display:block !important;
+  width:100% !important;
+  max-width:190px !important;
+  height:100px !important;
+  object-fit:contain !important;
+  padding:9px !important;
+  background:#fff !important;
+  border-radius:8px !important;
+  box-shadow:none !important;
+}
+.client-grid .client-view-label { position:static !important; color:var(--gold) !important; font-size:11px !important; letter-spacing:1.5px !important; }
+@media(max-width:700px) {
+  .client-grid { grid-template-columns:repeat(2,minmax(0,1fr)) !important; gap:12px !important; }
+  .client-grid .client-card-button { min-width:0 !important; min-height:125px !important; padding:12px !important; }
+  .client-grid .client-card-button img { height:75px !important; padding:7px !important; }
+}
+@media(max-width:380px) {
+  .client-grid { grid-template-columns:repeat(2,minmax(0,1fr)) !important; gap:9px !important; }
+  .client-grid .client-card-button { min-height:115px !important; padding:9px !important; }
+  .client-grid .client-card-button img { height:68px !important; }
+}
 
 /* Visible tap feedback on every enquiry/details CTA */
 a.package-details-btn, .price-card .package-details-btn, .individual-card .package-details-btn,
@@ -2142,7 +2184,7 @@ a.btn:active, a.btn-outline:active, button.btn:active, button.btn-outline:active
           const features = spec ? spec.content : (Array.isArray(pkg.features) ? pkg.features.join(', ') : String(pkg.features || 'Custom content plan'));
           return `<tr><td>${escapeHTML(pkg.name || 'Package')}</td><td>${escapeHTML(features)}</td><td>${spec ? money(spec.value) : '—'}</td><td class="comparison-discount-price">${priceText}</td><td class="comparison-savings">${spec ? money(spec.savings) : '—'}</td></tr>`;
         }).join('');
-        grid.innerHTML = groupHTML('Startup Plans', startup) + groupHTML('Professional Plans', professional) + (other.length ? groupHTML('More Packages', other) : '') + `
+        grid.innerHTML = `<section class="package-group package-group-all"><div class="package-group-heading"><span class="package-group-index">01</span><div><h3 class="package-group-title">Monthly Content & Digital Marketing Packages</h3><p class="package-group-subtitle">Startup plans and professional plans for every stage of growth</p></div></div><div class="package-group-grid package-group-grid-all">${data.map(packageCard).join('')}</div></section>` + (other.length ? groupHTML('More Packages', other) : '') + `
           <section class="comparison-wrap"><div class="pricing-section-heading"><span class="heading-mark">▤</span><div><h3 class="comparison-title">Pricing Comparison</h3><p class="pricing-section-note">See the individual value, your package price and total savings</p></div></div><div class="comparison-table-shell"><table class="comparison-table"><thead><tr><th>Package</th><th>Included Content</th><th>Individual Value</th><th>Package Price</th><th>You Save</th></tr></thead><tbody>${tableRows}</tbody></table></div></section>
           <section class="individual-plans"><div class="pricing-section-heading"><span class="heading-mark">✦</span><div><h3 class="individual-title">Individual Services</h3><p class="pricing-section-note">Flexible one-time creative services, without a monthly commitment</p></div></div><div class="individual-grid">
             <article class="individual-card"><span class="individual-icon">▶</span><h4>Professional Reel Production</h4><div class="individual-price">₹2,500</div><p>1 Reel · 30 seconds · Shoot + Editing</p><a class="package-details-btn" href="#contact">Enquire Now <span aria-hidden="true">→</span></a></article>
