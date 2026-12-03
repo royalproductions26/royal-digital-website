@@ -1832,7 +1832,7 @@ a.btn:active, a.btn-outline:active, button.btn:active, button.btn-outline:active
       const grid = document.getElementById('spotlightGrid');
       try {
         const { data, error } = await supabaseClient.from('spotlight_items')
-          .select('id,title,content_type,description,youtube_url,video_file_url,instagram_url,is_published,created_at')
+          .select('id,title,content_type,description,youtube_url,instagram_url,is_published,created_at')
           .eq('is_published', true).eq('is_highlight', false).order('created_at', { ascending: false });
         if (error) throw error;
         if (!data || !data.length) { grid.innerHTML = '<p class="muted">Behind-the-scenes, shoot moments and studio updates will appear here soon.</p>'; return; }
@@ -1840,7 +1840,7 @@ a.btn:active, a.btn-outline:active, button.btn:active, button.btn-outline:active
           const instagram = item.content_type === 'video' ? instagramPermalink(item.instagram_url) : '';
           const embed = item.content_type === 'video' ? youtubeEmbed(item.youtube_url) : '';
           const instagramBlock = instagram ? `<div class="instagram-embed-wrap"><blockquote class="instagram-media" data-instgrm-permalink="${instagram}" data-instgrm-version="14" style="background:#fff;border:0;border-radius:7px;margin:0 auto;max-width:540px;min-width:0;padding:0;width:100%"><a href="${instagram}" target="_blank" rel="noopener">View this post on Instagram</a></blockquote></div>` : '';
-          const media = instagramBlock || (item.content_type === 'video' && item.video_file_url ? `<video controls playsinline preload="metadata" style="width:100%;aspect-ratio:16/9;object-fit:contain;background:#000;border-radius:7px"><source src="${safeMediaURL(item.video_file_url)}"></video>` : (embed ? `<iframe src="${embed}" title="${escapeHTML(item.title || 'Royal Digital video')}" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>` : ''));
+          const media = instagramBlock || (embed ? `<iframe src="${embed}" title="${escapeHTML(item.title || 'Royal Digital video')}" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>` : '');
           return `<article class="spotlight-card">${media}<small class="gold">${escapeHTML(instagram ? 'Instagram Reel' : item.content_type === 'video' ? 'Royal Digital Video' : 'Announcement')}</small><h3>${escapeHTML(item.title || 'Royal Digital Update')}</h3>${item.description ? `<p>${escapeHTML(item.description)}</p>` : ''}</article>`;
         }).join('');
         if (grid.querySelector('.instagram-media')) loadInstagramEmbeds();
@@ -1904,16 +1904,16 @@ a.btn:active, a.btn-outline:active, button.btn:active, button.btn-outline:active
       const dots=document.getElementById('rdPromoDots');
       try{
         const {data,error}=await supabaseClient.from('spotlight_items')
-          .select('id,title,description,video_file_url,video_url,media_source,youtube_url,content_type,is_published,created_at')
+          .select('id,title,description,media_source,youtube_url,content_type,is_published,created_at')
           .eq('is_published',true).eq('is_highlight',true).eq('content_type','video').order('created_at',{ascending:false});
         if(error) throw error;
 
-        // Accept both hosted MP4 files and YouTube-linked promo records.
-        rdPromoItems=(data||[]).filter(item=>{
-          const hostedVideo=safeMediaURL(item.video_file_url||item.video_url);
-          const youtubeVideo=item.media_source==='youtube' && youtubeEmbed(item.youtube_url);
-          return Boolean(hostedVideo || youtubeVideo);
-        });
+        // Promo slider now uses YouTube-linked records only. Legacy hosted MP4
+        // fields are intentionally excluded so deleted Supabase video files
+        // cannot reappear in the public page or its indexed HTML.
+        rdPromoItems=(data||[]).filter(item =>
+          item.media_source === 'youtube' && Boolean(youtubeEmbed(item.youtube_url))
+        );
 
         if(!rdPromoItems.length){wrap.hidden=true;return;}
         stage.querySelectorAll('.rd-promo-slide').forEach(el=>el.remove());
@@ -1935,17 +1935,6 @@ a.btn:active, a.btn-outline:active, button.btn:active, button.btn-outline:active
             frame.allow='autoplay; accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
             frame.allowFullscreen=true;
             slide.appendChild(frame);
-          }else{
-            const src=safeMediaURL(item.video_file_url||item.video_url);
-            const video=document.createElement('video');
-            video.src=src;
-            video.autoplay=i===0;
-            video.muted=true;
-            video.playsInline=true;
-            video.preload=i===0?'auto':'metadata';
-            video.controls=true;
-            video.setAttribute('aria-label',item.title||'Royal Digital promo video');
-            slide.appendChild(video);
           }
 
           const caption=document.createElement('div');
@@ -2041,19 +2030,19 @@ a.btn:active, a.btn-outline:active, button.btn:active, button.btn-outline:active
       grid.innerHTML = '<p class="muted">Loading...</p>';
       try {
         const {data,error} = await supabaseClient.from('client_portfolio_items')
-          .select('id,client_id,content_type,title,description,youtube_url,video_file_url,image_url,instagram_url,is_published,display_order,created_at')
+          .select('id,client_id,content_type,title,description,youtube_url,image_url,instagram_url,is_published,display_order,created_at')
           .eq('client_id',activeClientId).eq('is_published',true)
           .eq('content_type',activeClientContent).order('display_order',{ascending:true}).order('created_at',{ascending:false});
         if(error) throw error;
         if(!data || !data.length){grid.innerHTML=`<p class="muted">No ${activeClientContent === 'video' ? 'videos' : 'posts'} added for this client yet.</p>`;return;}
         grid.innerHTML = data.map(item => {
           const instagram = instagramPermalink(item.instagram_url);
-          const media = activeClientContent === 'video' ? (safeMediaURL(item.video_file_url) || youtubeEmbed(item.youtube_url)) : safeMediaURL(item.image_url);
+          const media = activeClientContent === 'video' ? youtubeEmbed(item.youtube_url) : safeMediaURL(item.image_url);
           if(!media && !instagram) return '';
           const instagramBlock = instagram ? `<div class="instagram-embed-wrap"><iframe class="instagram-embed-frame" src="${escapeHTML(instagram)}embed/" title="${escapeHTML(item.title || 'Instagram Reel')}" loading="lazy" allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>` : '';
-          const mediaBlock = activeClientContent === 'video' ? (item.video_file_url ? `<video controls playsinline preload="metadata" style="width:100%;aspect-ratio:16/9;object-fit:contain;background:#000;border-radius:7px"><source src="${media}"></video>` : (item.youtube_url ? `<iframe src="${media}" title="${escapeHTML(item.title || 'Client video')}" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>` : '')) : (item.image_url ? `<img src="${media}" alt="${escapeHTML(item.title || 'Client creative')}" loading="lazy">` : '');
-          const renderedMedia = activeClientContent === 'video' ? (mediaBlock || instagramBlock) : (instagramBlock || mediaBlock);
-          const sourceLabel = activeClientContent === 'video' ? (item.video_file_url ? 'Website Video' : item.youtube_url ? 'YouTube Video' : instagram ? 'Instagram Embed' : 'Video') : (instagram ? 'Instagram Post' : 'Creative Post');
+          const mediaBlock = activeClientContent === 'video' ? (item.youtube_url ? `<iframe src="${media}" title="${escapeHTML(item.title || 'Client video')}" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>` : '') : (item.image_url ? `<img src="${media}" alt="${escapeHTML(item.title || 'Client creative')}" loading="lazy">` : '');
+          const renderedMedia = activeClientContent === 'video' ? (instagramBlock || mediaBlock) : (instagramBlock || mediaBlock);
+          const sourceLabel = activeClientContent === 'video' ? (instagram ? 'Instagram Reel' : item.youtube_url ? 'YouTube Video' : 'Video') : (instagram ? 'Instagram Post' : 'Creative Post');
           return `<article class="client-work-card">${renderedMedia}<div class="work-kind">${sourceLabel}</div>${item.title ? `<h3>${escapeHTML(item.title)}</h3>` : ''}${item.description ? `<p>${escapeHTML(item.description)}</p>` : ''}</article>`;
         }).join('') || `<p class="muted">No ${activeClientContent === 'video' ? 'videos' : 'posts'} available.</p>`;
         if(grid.querySelector('.instagram-media')) loadInstagramEmbeds();
