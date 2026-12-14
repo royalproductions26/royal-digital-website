@@ -161,7 +161,7 @@
     doc.append(title,ref,body,footer); document.body.appendChild(doc);
     try {
       const dataUri=await window.html2pdf().set({margin:10,filename:state.activeAgreement.agreement_number+'.pdf',image:{type:'jpeg',quality:.96},html2canvas:{scale:1.5,useCORS:true},jsPDF:{unit:'mm',format:'a4',orientation:'portrait'}}).from(doc).outputPdf('datauristring');
-      await callFunction('accept-client-agreement',{agreement_id:state.activeAgreement.id,acceptance_name:name,acceptance_phone:phone,pdf_base64:dataUri.split(',')[1]});
+      await callFunction('accept-client-agreement',{agreement_id:state.activeAgreement.id,acceptance_name:name,acceptance_phone:phone,acceptance_consent:true,pdf_base64:dataUri.split(',')[1]});
       $('agreementDialog').close(); msg('dashboardMessage','Agreement accepted. Your PDF is saved in your portal.',false); await afterAuth();
     } catch(e) { msg('acceptMessage',e.message,true); }
     finally { doc.remove(); $('acceptBtn').disabled=false; }
