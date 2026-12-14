@@ -78,13 +78,26 @@
     if (priceText && priceText.trim() && (!Number.isFinite(price) || price < 0)) throw new Error('Enter a valid package price.');
     const frequency = prompt('Billing frequency: monthly / one_time / custom','monthly') || 'monthly';
     const deliverables = prompt('Package deliverables (one per line):','') || '';
-    const terms = prompt('Agreement terms and conditions (fixed part):');
-    if (terms === null || !terms.trim()) return;
+    const templateResult = await db.from('client_agreement_templates').select('id,template_name,version,body_html').eq('is_active',true).order('version',{ascending:false}).limit(1).maybeSingle();
+    if (templateResult.error) throw templateResult.error;
+    let templateId = null;
+    let terms = '';
+    if (templateResult.data) {
+      const useMaster = confirm('Use saved master agreement template "' + templateResult.data.template_name + '" v' + templateResult.data.version + '?\\nOK = use master template\\nCancel = enter custom terms for this client');
+      if (useMaster) templateId = templateResult.data.id;
+      else {
+        terms = prompt('Custom agreement terms for this client:');
+        if (terms === null || !terms.trim()) return;
+      }
+    } else {
+      terms = prompt('No master template is saved. Enter terms now, or cancel and choose TEMPLATE first:');
+      if (terms === null || !terms.trim()) return;
+    }
     const titleText = prompt('Agreement title:','Royal Digital Service Agreement') || 'Royal Digital Service Agreement';
     say('Creating client and agreement invite…');
     const {data,error} = await db.functions.invoke('create-client-invite',{body:{
       client:{business_name:business.trim(),contact_name:contact.trim(),email:email.trim(),phone:phone.trim(),address,instagram_handle:instagram,package_name:packageName,package_price:price,package_frequency:frequency,package_details:{deliverables:deliverables.split(/\r?\n/).map(x=>x.trim()).filter(Boolean)}},
-      agreement:{title:titleText,body:terms.trim()}
+      agreement:{title:titleText,body:terms.trim(),template_id:templateId}
     }});
     if (error) throw error;
     if (!data || !data.success || !data.invite_url) throw new Error(data && data.error ? data.error : 'Invitation link was not created.');
