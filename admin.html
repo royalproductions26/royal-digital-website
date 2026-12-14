@@ -363,5 +363,7 @@ document.getElementById('records').addEventListener('change',e=>{if(e.target.id=
 document.getElementById('tabs').addEventListener('click',e=>{const b=e.target.closest('button[data-table]');if(!b)return;currentTable=b.dataset.table;say('');loadRecords();});
 db.auth.getSession().then(({data})=>{if(data.session)showApp();});db.auth.onAuthStateChange((event)=>{if(event==='SIGNED_OUT'){document.getElementById('app').style.display='none';document.getElementById('loginBox').style.display='block';}});
 </script>
+
+<script src="client-portal/admin-module.js"></script>
 </body>
 </html>
