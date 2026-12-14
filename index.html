@@ -174,7 +174,28 @@
       transition: .2s;
     }
 
+    
     .nav-links a:hover { color: var(--gold); }
+
+    /* Client Portal entry point — additive, matching Royal Digital gold theme */
+    .nav-links a.portal-login-link {
+      padding: 8px 13px;
+      border: 1px solid var(--gold);
+      color: var(--gold);
+      border-radius: 3px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .nav-links a.portal-login-link:hover {
+      background: var(--gold);
+      color: #080808;
+    }
+    .footer-links a.portal-login-link {
+      color: var(--gold);
+      font-weight: 700;
+    }
+    .footer-links a.portal-login-link:hover { color: var(--gold-light); }
+
 
     .menu-toggle {
       display: none;
@@ -1276,6 +1297,7 @@ a.btn:active, a.btn-outline:active, button.btn:active, button.btn-outline:active
         <a href="#clients">Our Clients</a>
         <a href="#pricing">Packages</a>
         <a href="#contact">Contact</a>
+        <a class="portal-login-link" href="/client-portal/">Client Login</a>
       </nav>
     </div>
   </header>
@@ -1666,6 +1688,7 @@ a.btn:active, a.btn-outline:active, button.btn:active, button.btn-outline:active
           <a href="#portfolio">Spotlight</a>
           <a href="#clients">Clients</a>
           <a href="#contact">Contact</a>
+          <a class="portal-login-link" href="/client-portal/">Client Login</a>
         </div>
       </div>
 
