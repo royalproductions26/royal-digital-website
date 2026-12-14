@@ -45,5 +45,5 @@ Deno.serve(async req=>{
  if(inviteError){await admin.from('client_agreements').delete().eq('id',agreement.id);await admin.from('portal_clients').delete().eq('id',client.id);return json({error:inviteError.message},400);}
  await admin.from('client_agreement_events').insert([{agreement_id:agreement.id,event_type:'created',actor_user_id:user.id},{agreement_id:agreement.id,event_type:'invited',actor_user_id:user.id,event_details:{expires_at:expires}}]);
  const base=(Deno.env.get('CLIENT_PORTAL_URL')||'https://www.royaldigitalindia.com/client-portal/').replace(/\/+$/,'/');
- return json({success:true,agreement_number:number,invite_url:base+'/?invite='+inviteToken,expires_at:expires});
+ return json({success:true,agreement_number:number,invite_url:base+'?invite='+inviteToken,expires_at:expires});
 });
