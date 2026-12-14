@@ -17,7 +17,13 @@ Deno.serve(async req=>{
  if(authError||!user||user.id!==ADMIN)return json({error:'Not authorised.'},403);
  let body:any;try{body=await req.json();}catch{return json({error:'Invalid request.'},400);}
  const c=body?.client||{},a=body?.agreement||{};
- const business=String(c.business_name||'').trim(),contact=String(c.contact_name||'').trim(),email=String(c.email||'').trim().toLowerCase(),phone=String(c.phone||'').trim(),terms=String(a.body||'').trim();
+ const business=String(c.business_name||'').trim(),contact=String(c.contact_name||'').trim(),email=String(c.email||'').trim().toLowerCase(),phone=String(c.phone||'').trim();
+ let terms=String(a.body||'').trim(),templateId:string|null=null;
+ if(a.template_id){
+   const {data:template,error:templateError}=await admin.from('client_agreement_templates').select('id,body_html').eq('id',a.template_id).eq('is_active',true).maybeSingle();
+   if(templateError||!template)return json({error:'Saved master agreement template was not found or is inactive.'},400);
+   terms=String(template.body_html||'').trim();templateId=template.id;
+ }
  if(!business||!contact||!email||!phone||!terms)return json({error:'Business, contact, email, mobile and agreement terms are required.'},400);
  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return json({error:'Enter a valid email.'},400);
  if(terms.length>60000)return json({error:'Agreement text is too long.'},400);
@@ -32,7 +38,7 @@ Deno.serve(async req=>{
  let filled=terms;
  for(const [k,v] of Object.entries(rows))filled=filled.replaceAll('{{'+k+'}}',v);
  const snapshot='ROYAL DIGITAL SERVICE AGREEMENT\n'+number+'\n\nCLIENT DETAILS\nClient Name: '+contact+'\nBusiness: '+business+'\nEmail: '+email+'\nMobile: '+phone+'\nAddress: '+(c.address||'—')+'\n\nPACKAGE DETAILS\nPackage: '+(packageData.package_name||'As agreed')+'\nPrice: '+(rows.package_price||'As agreed')+'\nBilling: '+packageData.package_frequency+'\nDeliverables: '+(rows.deliverables||'As detailed below')+'\nService Period: '+(rows.start_date||'—')+' to '+(rows.end_date||'—')+'\n\nTERMS & CONDITIONS\n'+filled;
- const {data:agreement,error:agreementError}=await admin.from('client_agreements').insert({portal_client_id:client.id,agreement_number:number,title:String(a.title||'Royal Digital Service Agreement'),status:'invited',client_name_snapshot:contact,client_email_snapshot:email,client_phone_snapshot:phone,package_snapshot:packageData,agreement_html_snapshot:snapshot,invited_at:new Date().toISOString(),created_by:user.id}).select('id').single();
+ const {data:agreement,error:agreementError}=await admin.from('client_agreements').insert({portal_client_id:client.id,template_id:templateId,agreement_number:number,title:String(a.title||'Royal Digital Service Agreement'),status:'invited',client_name_snapshot:contact,client_email_snapshot:email,client_phone_snapshot:phone,package_snapshot:packageData,agreement_html_snapshot:snapshot,invited_at:new Date().toISOString(),created_by:user.id}).select('id').single();
  if(agreementError||!agreement){await admin.from('portal_clients').delete().eq('id',client.id);return json({error:agreementError?.message||'Could not create agreement.'},400);}
  const inviteToken=token(),expires=new Date(Date.now()+7*86400000).toISOString();
  const {error:inviteError}=await admin.from('client_invites').insert({portal_client_id:client.id,agreement_id:agreement.id,invite_email:email,token_hash:await hash(inviteToken),expires_at:expires,created_by:user.id});
