@@ -20,6 +20,7 @@ Deno.serve(async req=>{
  if(agreement.client_email_snapshot!==user.email.toLowerCase())return json({error:'This agreement belongs to another email address.'},403);
  if(!['invited','viewed'].includes(agreement.status))return json({error:'This agreement is no longer awaiting a response.'},409);
  const decision=body?.decision==='declined'?'declined':'accepted',name=String(body?.acceptance_name||'').trim(),phone=String(body?.acceptance_phone||'').trim();
+ if(decision==='accepted'&&body?.acceptance_consent!==true)return json({error:'Please confirm that you have read and accepted the agreement.'},400);
  if(!name||!phone)return json({error:'Enter your full name and mobile number.'},400);
  const now=new Date().toISOString();let storagePath:string|null=null;
  if(decision==='accepted'){
