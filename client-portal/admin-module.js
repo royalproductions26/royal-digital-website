@@ -498,7 +498,7 @@
     const {data:rows,error}=await db.from('client_branches').select('id,branch_name,address,phone,email,instagram_handle,status,display_order').eq('portal_client_id',clientId).order('display_order');
     if(error)throw error;
     const list=rows||[];
-    const action=prompt('Manage branches for '+client.business_name+'\\n\\n1. Add branch\\n2. Edit branch details\\n3. Pause / resume branch\\n4. Close branch\\n5. Delete branch\\n\\nEnter 1–5.','1');
+    const action=prompt('Manage branches for '+client.business_name+'\n\n1. Add branch\n2. Edit branch details\n3. Pause / resume branch\n4. Close branch\n5. Delete branch\n\nEnter 1–5.','1');
     if(action===null)return;
     if(action==='1'){
       const name=prompt('Branch name:');if(!name||!name.trim())return;
@@ -509,8 +509,8 @@
       if(result.error)throw result.error;
     }else if(['2','3','4','5'].includes(action)){
       if(!list.length){say('No branches are registered for this client yet.',true);return;}
-      const choices=list.map((b,i)=>(i+1)+'. '+b.branch_name+' ('+b.status+')').join('\\n');
-      const selected=Number(prompt('Choose branch:\\n'+choices,'1'));
+      const choices=list.map((b,i)=>(i+1)+'. '+b.branch_name+' ('+b.status+')').join('\n');
+      const selected=Number(prompt('Choose branch:\n'+choices,'1'));
       if(!Number.isInteger(selected)||selected<1||selected>list.length)return;
       const branch=list[selected-1];
       if(action==='2'){
