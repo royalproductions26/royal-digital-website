@@ -461,6 +461,17 @@
     const choice = Number(prompt('Choose client number:\n'+options,'1'));
     if (!choice || !clients[choice-1]) return;
     const client = clients[choice-1];
+    const {data:branches,error:branchError}=await db.from('client_branches').select('id,branch_name').eq('portal_client_id',client.id).eq('status','active').order('display_order');
+    if(branchError)throw branchError;
+    let branchId=null;
+    if(branches&&branches.length){
+      const branchOptions=['0. All branches / combined report',...branches.map((b,i)=>(i+1)+'. '+b.branch_name)].join('\\n');
+      const selected=prompt('Choose report scope:\\n'+branchOptions,'0');
+      if(selected===null)return;
+      const number=Number(selected);
+      if(!Number.isInteger(number)||number<0||number>branches.length){say('Invalid branch selection.',true);return;}
+      branchId=number===0?null:branches[number-1].id;
+    }
     const input = document.createElement('input'); input.type='file'; input.accept='application/pdf,.pdf';
     input.onchange = async () => {
       const file = input.files && input.files[0]; if (!file) return;
