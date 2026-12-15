@@ -36,6 +36,16 @@ Deno.serve(async(req:Request)=>{
    const billingFrequency=['monthly','one_time','custom'].includes(String(input.billingFrequency))?String(input.billingFrequency):'monthly';
    plan={schema:'rd-monthly-content-plan-v1',packageName:String(input.packageName||'Monthly Content Plan').trim().slice(0,100),month:String(input.month||'').trim(),year:Number(input.year)||null,monthLabel:String(input.monthLabel||'').trim(),billingFrequency,reelsCount,postsCount,fee,videoConcepts:cleanLines(input.videoConcepts),postConcepts:cleanLines(input.postConcepts),objectives:cleanLines(input.objectives,8),notes:String(input.notes||'').trim().slice(0,2000),serviceStartDate:input.serviceStartDate||null,serviceEndDate:input.serviceEndDate||null};
  }
+ let planTerms=MANUAL_TERMS;
+ if(isStructuredPlan){
+   const {data:activeTerms,error:activeTermsError}=await admin.from('client_agreement_templates').select('id,body_html').eq('is_active',true).order('version',{ascending:false}).limit(1).maybeSingle();
+   if(activeTermsError)return json({error:'Could not load the active master agreement terms.'},500);
+   if(activeTerms){
+     const activeLines=String(activeTerms.body_html||'').split(/\r?\n/).map(line=>line.trim()).filter(Boolean);
+     if(activeLines.length)planTerms=activeLines;
+     templateId=activeTerms.id;
+   }
+ }
  if(!business||!contact||!email||!phone||(!isStructuredPlan&&!terms))return json({error:'Business, contact, email, mobile and agreement terms are required.'},400);
  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return json({error:'Enter a valid email.'},400);
  if(terms.length>60000)return json({error:'Agreement text is too long.'},400);
@@ -61,7 +71,7 @@ Deno.serve(async(req:Request)=>{
    snapshot='RD_CONTENT_PLAN_V1\n'+JSON.stringify({
      schema:'rd-monthly-content-plan-v1',agreementNumber:number,
      client:{businessName:business,contactName:contact,email,phone,address:String(c.address||''),instagramHandle:String(c.instagram_handle||'')},
-     plan,terms:MANUAL_TERMS,
+     plan,terms:planTerms,
      branding:{agencyName:'Royal Digital',location:'Bijapur',phoneNumbers:['7019006750','9900644575'],instagram:'@royal_digital_26',website:'royaldigitalindia.com'}
    });
  }else{
