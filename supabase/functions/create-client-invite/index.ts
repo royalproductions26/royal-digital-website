@@ -35,6 +35,11 @@ Deno.serve(async(req:Request)=>{
    if(!Number.isFinite(fee)||fee<0)return json({error:'Plan fee must be a valid non-negative amount.'},400);
    const billingFrequency=['monthly','one_time','custom'].includes(String(input.billingFrequency))?String(input.billingFrequency):'monthly';
    plan={schema:'rd-monthly-content-plan-v1',packageName:String(input.packageName||'Monthly Content Plan').trim().slice(0,100),month:String(input.month||'').trim(),year:Number(input.year)||null,monthLabel:String(input.monthLabel||'').trim(),billingFrequency,reelsCount,postsCount,fee,videoConcepts:cleanLines(input.videoConcepts),postConcepts:cleanLines(input.postConcepts),objectives:cleanLines(input.objectives,8),notes:String(input.notes||'').trim().slice(0,2000),serviceStartDate:input.serviceStartDate||null,serviceEndDate:input.serviceEndDate||null};
+   if(plan.videoConcepts.length!==reelsCount)return json({error:'Please add a title for every selected reel.'},400);
+   if(plan.postConcepts.length!==postsCount)return json({error:'Please add a title for every selected creative post.'},400);
+   if(plan.objectives.length===0)return json({error:'Add at least one campaign objective. It will appear on Page 1.'},400);
+   if(plan.videoConcepts.some((item:string)=>item.length>370))return json({error:'A reel title or description is too long.'},400);
+   if(plan.postConcepts.some((item:string)=>item.length>370))return json({error:'A post title or description is too long.'},400);
  }
  let planTerms=MANUAL_TERMS;
  if(isStructuredPlan){
