@@ -95,9 +95,11 @@ Deno.serve(async(req:Request)=>{
  const {error:inviteError}=await admin.from('client_invites').insert({portal_client_id:client.id,agreement_id:agreement.id,invite_email:email,token_hash:await hash(inviteToken),expires_at:expires,created_by:user.id});
  if(inviteError){await admin.from('client_agreements').delete().eq('id',agreement.id);await admin.from('portal_clients').delete().eq('id',client.id);return json({error:inviteError.message},400);}
  await admin.from('client_agreement_events').insert([{agreement_id:agreement.id,event_type:'created',actor_user_id:user.id},{agreement_id:agreement.id,event_type:'invited',actor_user_id:user.id,event_details:{expires_at:expires}}]);
- const configuredBase=(Deno.env.get('CLIENT_PORTAL_URL')||'https://www.royaldigitalindia.com/client-portal/').replace(/\/+$/,'/');
+ const configuredRoot=new URL(Deno.env.get('CLIENT_PORTAL_URL')||'https://www.royaldigitalindia.com');
+ configuredRoot.pathname='/client';configuredRoot.search='';configuredRoot.hash='';
+ const configuredBase=configuredRoot.toString().replace(/\/$/,'');
  const previewOrigin=String(body?.portal_origin||'').trim();
  const isRoyalDigitalPreview=/^https:\/\/(?:[a-f0-9]{8}|feature-client-portal-founda)\.royal-digital-website\.pages\.dev$/i.test(previewOrigin);
- const base=isRoyalDigitalPreview?previewOrigin.replace(/\/+$/,'')+'/client-portal/':configuredBase;
+ const base=isRoyalDigitalPreview?previewOrigin.replace(/\/+$/,'')+'/client':configuredBase;
  return json({success:true,agreement_number:number,invite_url:base+'?invite='+inviteToken,expires_at:expires});
 });
