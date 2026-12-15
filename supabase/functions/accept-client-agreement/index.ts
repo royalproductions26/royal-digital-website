@@ -15,9 +15,23 @@ Deno.serve(async req=>{
  const admin=createClient(url,sk,{auth:{persistSession:false,autoRefreshToken:false}});
  const {data:account}=await admin.from('client_accounts').select('portal_client_id').eq('auth_user_id',user.id).maybeSingle();
  if(!account)return json({error:'Client account not linked.'},403);
- const {data:agreement,error:agreementError}=await admin.from('client_agreements').select('id,portal_client_id,status,client_email_snapshot,agreement_number').eq('id',body?.agreement_id).eq('portal_client_id',account.portal_client_id).maybeSingle();
+ const {data:agreement,error:agreementError}=await admin.from('client_agreements').select('id,portal_client_id,status,client_email_snapshot,agreement_number,pdf_storage_path').eq('id',body?.agreement_id).eq('portal_client_id',account.portal_client_id).maybeSingle();
  if(agreementError||!agreement)return json({error:'Agreement not found for this client.'},404);
  if(agreement.client_email_snapshot!==user.email.toLowerCase())return json({error:'This agreement belongs to another email address.'},403);
+ const isPdfRebuild=body?.action==='regenerate_pdf';
+ if(isPdfRebuild){
+   if(agreement.status!=='accepted'||!agreement.pdf_storage_path)return json({error:'Only an already accepted agreement with a saved PDF can be rebuilt.'},409);
+   const name=String(body?.acceptance_name||'').trim(),phone=String(body?.acceptance_phone||'').trim();
+   const encoded=String(body?.pdf_base64||'');
+   if(!name||!phone)return json({error:'Acceptance details are missing.'},400);
+   if(!encoded||encoded.length>34000000||!/^[A-Za-z0-9+/]+=*$/.test(encoded))return json({error:'Valid agreement PDF is required. Maximum file size is 25 MB.'},400);
+   const binary=atob(encoded);if(!binary.startsWith('%PDF-')||binary.length<10000)return json({error:'The rebuilt PDF is blank or too small. No changes were saved.'},400);
+   const bytes=new Uint8Array(binary.length);for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);
+   const {error:replaceError}=await admin.storage.from('client-private-documents').upload(agreement.pdf_storage_path,bytes,{contentType:'application/pdf',upsert:true});
+   if(replaceError)return json({error:'PDF replacement failed: '+replaceError.message},400);
+   await admin.from('client_agreement_events').insert({agreement_id:agreement.id,event_type:'pdf_rebuilt',actor_user_id:user.id,event_details:{file_size:binary.length}});
+   return json({success:true,status:'accepted',pdf_storage_path:agreement.pdf_storage_path,rebuilt:true});
+ }
  if(!['invited','viewed'].includes(agreement.status))return json({error:'This agreement is no longer awaiting a response.'},409);
  const decision=body?.decision==='declined'?'declined':'accepted',name=String(body?.acceptance_name||'').trim(),phone=String(body?.acceptance_phone||'').trim();
  if(decision==='accepted'&&body?.acceptance_consent!==true)return json({error:'Please confirm that you have read and accepted the agreement.'},400);
@@ -26,7 +40,7 @@ Deno.serve(async req=>{
  if(decision==='accepted'){
    const encoded=String(body?.pdf_base64||'');
    if(!encoded||encoded.length>34000000||!/^[A-Za-z0-9+/]+=*$/.test(encoded))return json({error:'Valid agreement PDF is required. Maximum file size is 25 MB.'},400);
-   const binary=atob(encoded);if(!binary.startsWith('%PDF-'))return json({error:'The document is not a PDF.'},400);
+   const binary=atob(encoded);if(!binary.startsWith('%PDF-')||binary.length<10000)return json({error:'The generated PDF is blank or too small. Please retry; no acceptance was saved.'},400);
    const bytes=new Uint8Array(binary.length);for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);
    storagePath=account.portal_client_id+'/agreements/'+agreement.id+'.pdf';
    const {error:uploadError}=await admin.storage.from('client-private-documents').upload(storagePath,bytes,{contentType:'application/pdf',upsert:false});
