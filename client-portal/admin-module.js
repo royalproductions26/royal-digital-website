@@ -465,8 +465,8 @@
     if(branchError)throw branchError;
     let branchId=null;
     if(branches&&branches.length){
-      const branchOptions=['0. All branches / combined report',...branches.map((b,i)=>(i+1)+'. '+b.branch_name)].join('\\n');
-      const selected=prompt('Choose report scope:\\n'+branchOptions,'0');
+      const branchOptions=['0. All branches / combined report',...branches.map((b,i)=>(i+1)+'. '+b.branch_name)].join('\n');
+      const selected=prompt('Choose report scope:\n'+branchOptions,'0');
       if(selected===null)return;
       const number=Number(selected);
       if(!Number.isInteger(number)||number<0||number>branches.length){say('Invalid branch selection.',true);return;}
