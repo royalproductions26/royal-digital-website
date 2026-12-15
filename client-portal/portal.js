@@ -251,7 +251,7 @@
     if(!state.agreements.length) { host.innerHTML='<div class="empty-state">No agreements available yet.</div>'; return; }
     host.innerHTML=state.agreements.map(a=>{
       const pending=['invited','viewed'].includes(a.status);
-      const action=a.status==='accepted'&&a.pdf_storage_path?'<button class="button primary" data-download-agreement="'+esc(a.id)+'">Download PDF</button>':pending?'<button class="button primary" data-review-agreement="'+esc(a.id)+'">Review agreement</button>':'<span class="muted">No action available</span>';
+      const action=a.status==='accepted'&&a.pdf_storage_path?'<button class="button primary" data-download-agreement="'+esc(a.id)+'">Download PDF</button><button class="button ghost" data-regenerate-agreement="'+esc(a.id)+'">Rebuild PDF</button>':pending?'<button class="button primary" data-review-agreement="'+esc(a.id)+'">Review agreement</button>':'<span class="muted">No action available</span>';
       return '<article class="doc-row"><div><div class="doc-title">'+esc(a.title)+'</div><div class="doc-meta">'+esc(a.agreement_number)+'</div><span class="tag '+(a.status==='accepted'?'accepted':'')+'">'+esc(a.status)+'</span></div><div class="doc-actions">'+action+'</div></article>';
     }).join('');
   }
@@ -269,7 +269,20 @@
     window.open(data.signedUrl,'_blank','noopener');
   }
   $('agreementsList').addEventListener('click',async event=>{
-    const review=event.target.closest('[data-review-agreement]'), down=event.target.closest('[data-download-agreement]');
+    const review=event.target.closest('[data-review-agreement]'), down=event.target.closest('[data-download-agreement]'), rebuild=event.target.closest('[data-regenerate-agreement]');
+    if(rebuild){
+      const a=state.agreements.find(x=>x.id===rebuild.dataset.regenerateAgreement);
+      if(!a||a.status!=='accepted')return;
+      if(!window.html2pdf)return msg('dashboardMessage','PDF generator did not load. Refresh and try again.',true);
+      rebuild.disabled=true;msg('dashboardMessage','Rebuilding your accepted agreement PDF…',false);
+      try{
+        const dataUri=await createAgreementPdf(a,a.acceptance_name||a.client_name_snapshot||'',a.acceptance_phone||a.client_phone_snapshot||'');
+        await callFunction('accept-client-agreement',{action:'regenerate_pdf',agreement_id:a.id,acceptance_name:a.acceptance_name||a.client_name_snapshot||'',acceptance_phone:a.acceptance_phone||a.client_phone_snapshot||'',pdf_base64:dataUri.split(',')[1]});
+        msg('dashboardMessage','PDF rebuilt successfully. Download the updated copy.',false);await afterAuth();
+      }catch(err){msg('dashboardMessage',err.message,true);}
+      finally{rebuild.disabled=false;}
+      return;
+    }
     if(review) {
       const a=state.agreements.find(x=>x.id===review.dataset.reviewAgreement); if(!a)return;
       state.activeAgreement=a; $('agreementTitle').textContent=a.title;
