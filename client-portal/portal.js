@@ -6,7 +6,7 @@
   const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
   const $ = id => document.getElementById(id);
   let busy = false;
-  const state = { mode:'signin', inviteToken:new URLSearchParams(location.search).get('invite'), clientId:null, agreements:[], activeAgreement:null };
+  const state = { mode:'signin', inviteToken:new URLSearchParams(location.search).get('invite'), clientId:null, agreements:[], activeAgreement:null, branches:[], reports:[], selectedBranch:'all' };
   $('year').textContent = new Date().getFullYear();
   const originalInvite = state.inviteToken || sessionStorage.getItem('rd_client_invite');
   state.inviteToken = originalInvite;
@@ -91,23 +91,47 @@
       return;
     }
     state.clientId=account.portal_client_id;
-    const [p,a,r]=await Promise.all([
+    const [p,a,r,b]=await Promise.all([
       supabase.from('portal_clients').select('business_name,contact_name,status').eq('id',state.clientId).single(),
       supabase.from('client_agreements').select('id,title,agreement_number,status,accepted_at,pdf_storage_path,agreement_html_snapshot,client_name_snapshot,client_phone_snapshot').eq('portal_client_id',state.clientId).order('created_at',{ascending:false}),
-      supabase.from('client_reports').select('id,title,period_start,period_end,storage_path,file_name').eq('portal_client_id',state.clientId).eq('status','published').order('period_start',{ascending:false})
+      supabase.from('client_reports').select('id,title,period_start,period_end,storage_path,file_name,branch_id').eq('portal_client_id',state.clientId).eq('status','published').order('period_start',{ascending:false}),
+      supabase.from('client_branches').select('id,branch_name,address,phone,instagram_handle,status,display_order').eq('portal_client_id',state.clientId).order('display_order').order('branch_name')
     ]);
     if(p.error) return msg('dashboardMessage',p.error.message,true);
     if(a.error) return msg('dashboardMessage',a.error.message,true);
     if(r.error) return msg('dashboardMessage',r.error.message,true);
+    if(b.error) return msg('dashboardMessage',b.error.message,true);
     $('welcomeTitle').textContent=p.data.business_name||p.data.contact_name||'Your dashboard';
     $('welcomeSub').textContent=(p.data.contact_name||'')+' · '+user.email;
     $('accountStatus').textContent=p.data.status||'Active';
     state.agreements=a.data||[];
+    state.branches=b.data||[];
+    state.reports=r.data||[];
+    state.selectedBranch='all';
     $('agreementCount').textContent=state.agreements.length;
-    $('reportCount').textContent=(r.data||[]).length;
-    renderAgreements(); renderReports(r.data||[]);
+    $('reportCount').textContent=state.reports.length;
+    renderBranches();
+    renderAgreements(); renderReports(filteredReports());
   }
   function esc(s) { return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+  function filteredReports(){
+    if(state.selectedBranch==='all')return state.reports;
+    return state.reports.filter(r=>!r.branch_id||r.branch_id===state.selectedBranch);
+  }
+  function renderBranches(){
+    const select=$('branchFilter'),host=$('branchesList');
+    if(!select||!host)return;
+    const active=state.branches.filter(x=>x.status==='active');
+    select.innerHTML='<option value="all">All Branches</option>'+active.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.branch_name)+'</option>').join('');
+    select.value=state.selectedBranch;
+    host.innerHTML=active.length?active.map(x=>'<article class="branch-card"><span class="branch-card-kicker">LOCATION</span><strong>'+esc(x.branch_name)+'</strong>'+(x.address?'<span>'+esc(x.address)+'</span>':'')+(x.phone?'<span>'+esc(x.phone)+'</span>':'')+(x.instagram_handle?'<span>'+esc(x.instagram_handle)+'</span>':'')+'</article>').join(''):'<div class="empty-state">Your branch locations will appear here once Royal Digital adds them.</div>';
+    $('branchesPanel').classList.toggle('hidden',state.branches.length===0);
+  }
+  $('branchFilter')?.addEventListener('change',()=>{
+    state.selectedBranch=$('branchFilter').value;
+    renderReports(filteredReports());
+    $('reportCount').textContent=filteredReports().length;
+  });
 
   const PLAN_SNAPSHOT_PREFIX='RD_CONTENT_PLAN_V1\n';
   function parsePlanSnapshot(value){
@@ -226,7 +250,10 @@
   function renderReports(rows) {
     const host=$('reportsList');
     if(!rows.length) { host.innerHTML='<div class="empty-state">Your monthly Instagram reports will appear here when Royal Digital publishes them.</div>'; return; }
-    host.innerHTML=rows.map(r=>'<article class="doc-row"><div><div class="doc-title">'+esc(r.title)+'</div><div class="doc-meta">'+esc(r.period_start)+' to '+esc(r.period_end)+' · '+esc(r.file_name)+'</div></div><div class="doc-actions"><button class="button primary" data-download-report="'+esc(r.id)+'">Download PDF</button></div></article>').join('');
+    host.innerHTML=rows.map(r=>{
+      const branch=state.branches.find(x=>x.id===r.branch_id);
+      return '<article class="doc-row"><div><div class="doc-title">'+esc(r.title)+'</div><div class="doc-meta">'+(branch?esc(branch.branch_name)+' · ':'All branches · ')+esc(r.period_start)+' to '+esc(r.period_end)+' · '+esc(r.file_name)+'</div></div><div class="doc-actions"><button class="button primary" data-download-report="'+esc(r.id)+'">Download PDF</button></div></article>';
+    }).join('');
   }
   async function downloadPrivate(path,name) {
     const {data,error}=await supabase.storage.from('client-private-documents').createSignedUrl(path,90,{download:name});
