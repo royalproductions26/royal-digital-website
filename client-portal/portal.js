@@ -205,7 +205,7 @@
         image:{type:'jpeg',quality:.97},
         html2canvas:{scale:1.6,useCORS:true,allowTaint:false,backgroundColor:'#ffffff',windowWidth:794,scrollY:0},
         jsPDF:{unit:'mm',format:'a4',orientation:'portrait'},
-        pagebreak:{mode:['css','legacy'],after:'.rd-doc-page-one'}
+        pagebreak:{mode:['css','legacy']}
       }:{
         margin:10,filename:agreement.agreement_number+'.pdf',
         image:{type:'jpeg',quality:.96},html2canvas:{scale:1.5,useCORS:true},
