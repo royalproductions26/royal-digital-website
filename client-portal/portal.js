@@ -21,7 +21,7 @@
   }
   function msg(id, text, error) { $(id).textContent=text||''; $(id).style.color=error?'var(--red)':'var(--gold)'; }
   function redirectUrl() {
-    const u = new URL('/client-portal/', location.origin);
+    const u = new URL('/client', location.origin);
     if (state.inviteToken) u.searchParams.set('invite', state.inviteToken);
     return u.toString();
   }
