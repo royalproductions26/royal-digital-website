@@ -60,7 +60,7 @@
       '.rdp-section{border:1px solid #333;border-radius:12px;padding:14px;margin:14px 0}.rdp-section h3{font-size:14px;color:#d4af37;margin:0 0 12px;letter-spacing:.04em}' +
       '.rdp-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 13px}.rdp-field{min-width:0}.rdp-field.full{grid-column:1/-1}' +
       '.rdp-field label{display:block;font-size:12px;color:#ddd;margin:0 0 5px}.rdp-field input,.rdp-field select,.rdp-field textarea{width:100%;margin:0;padding:11px 12px;background:#080808;color:#fff;border:1px solid #55451e;border-radius:8px;font:14px Arial,sans-serif;min-height:42px}' +
-      '.rdp-field textarea{min-height:85px;resize:vertical;line-height:1.45}.rdp-actions{display:flex;justify-content:flex-end;gap:9px;flex-wrap:wrap;margin-top:17px}' +
+      '.rdp-field textarea{min-height:85px;resize:vertical;line-height:1.45}.rdp-actions{display:flex;justify-content:flex-end;gap:9px;flex-wrap:wrap;margin-top:17px}' +\n      '.rdp-plan-entry{border:1px solid #4a3d22;border-radius:10px;padding:11px;margin:9px 0}.rdp-entry-head{color:#d4af37;font-size:12px;font-weight:800;letter-spacing:.08em;margin-bottom:8px}.rdp-mini-button{background:#292929;color:#f0d28e;border:1px solid #665226;border-radius:7px;padding:8px 11px;margin-top:8px}.rdp-objective-row{display:flex;gap:8px;align-items:center;margin:8px 0}.rdp-objective-row input{flex:1;min-width:0}.rdp-remove-objective{background:#382626;color:#f2b3b3;border:1px solid #784848;border-radius:7px;padding:9px 11px}' +
       '.rdp-actions button{padding:11px 16px;border-radius:8px;font-weight:700}.rdp-secondary{background:#333!important;color:#fff!important}.rdp-note{font-size:11px;color:#aaa;line-height:1.45;margin-top:5px}' +
       '.rdp-result-link{display:block;width:100%;background:#080808;color:#fff;border:1px solid #55451e;border-radius:8px;padding:12px;margin:12px 0;overflow-wrap:anywhere}' +
       '@media(max-width:560px){.rdp-modal{padding:16px}.rdp-grid{grid-template-columns:1fr}.rdp-field.full{grid-column:auto}.rdp-modal h2{font-size:22px}}';
@@ -93,9 +93,9 @@
       '<div class="rdp-field full"><label for="rdPackageLabel">Package / Plan Name</label><input id="rdPackageLabel" maxlength="100" placeholder="e.g. Monthly Content Plan"></div>',
       '</div></div>',
       '<div class="rdp-section"><h3>03 · CONTENT PLAN DETAILS</h3><div class="rdp-grid">',
-      '<div class="rdp-field full"><label for="rdVideoConcepts">Video Content (Reel Concepts)</label><textarea id="rdVideoConcepts" placeholder="One concept per line. Example: Overall Ambiance | Hotel look, space, lighting & vibe"></textarea><div class="rdp-note">Use: Concept title | Short description. One concept per line.</div></div>',
-      '<div class="rdp-field full"><label for="rdPostConcepts">Creative Post Concepts</label><textarea id="rdPostConcepts" placeholder="One concept per line. Example: Hotel Introduction / Exterior | Brand intro and grand look"></textarea><div class="rdp-note">Use: Concept title | Short description. One concept per line.</div></div>',
-      '<div class="rdp-field full"><label for="rdObjectives">Campaign Objectives</label><textarea id="rdObjectives" placeholder="One objective per line. Example: Showcase ambiance, food and facilities to attract more guests."></textarea></div>',
+      '<div class="rdp-field full"><label>Video Content – Reel-wise Details</label><div class="rdp-note">Har reel ke liye alag title aur description bharo. PDF mein Reel 01, Reel 02… separate rows mein aayega.</div><div id="rdVideoItems"></div></div>',
+      '<div class="rdp-field full"><label>Creative Posts – Post-wise Details</label><div class="rdp-note">Har creative post ke liye alag title aur description bharo. PDF mein Post 01, Post 02… separate rows mein aayega.</div><div id="rdPostItems"></div></div>',
+      '<div class="rdp-field full"><label>Campaign Objectives – shown on Page 1 *</label><div id="rdObjectiveItems"></div><button type="button" class="rdp-mini-button" id="rdAddObjective">+ Add Objective</button><div class="rdp-note">At least one actual objective is required. Each objective appears in the Objective section of Page 1.</div></div>',
       '<div class="rdp-field full"><label for="rdNotes">Additional Notes (optional)</label><textarea id="rdNotes" placeholder="Any extra inclusions, campaign notes or client-specific details..."></textarea></div>',
       '</div></div>',
       '<p class="rdp-note">The PDF follows the supplied manual layout: Page 1 Content Plan; Page 2 Terms & Conditions and acknowledgement. Existing signed agreements and the live website are not changed.</p>',
@@ -120,6 +120,13 @@
       document.getElementById('rdMonth').disabled=!monthly;document.getElementById('rdYear').disabled=!monthly;
     });
     document.getElementById('rdPreset').addEventListener('change',applyPackagePreset);
+    document.getElementById('rdReels').addEventListener('change',()=>syncPlanRows('video',Number(document.getElementById('rdReels').value)));
+    document.getElementById('rdPosts').addEventListener('change',()=>syncPlanRows('post',Number(document.getElementById('rdPosts').value)));
+    document.getElementById('rdAddObjective').addEventListener('click',()=>addObjectiveInput(''));
+    document.getElementById('rdObjectiveItems').addEventListener('click',e=>{
+      const remove=e.target.closest('[data-remove-objective]');
+      if(remove){const rows=document.querySelectorAll('#rdObjectiveItems .rdp-objective-row');if(rows.length>1)remove.closest('.rdp-objective-row').remove();}
+    });
     document.getElementById('rdInviteCancel').addEventListener('click',()=>hidePortalModal('rdPortalInviteModal'));
     document.getElementById('rdPortalInviteForm').addEventListener('submit',submitPortalInvite);
     document.getElementById('rdPortalInviteModal').addEventListener('click',e=>{if(e.target.id==='rdPortalInviteModal')hidePortalModal('rdPortalInviteModal');});
@@ -142,6 +149,50 @@
   function hidePortalModal(id){const m=document.getElementById(id);if(m)m.classList.remove('show');}
   function showPortalModal(id){const m=document.getElementById(id);if(m)m.classList.add('show');}
   function splitLines(value){return String(value||'').split(/\r?\n/).map(x=>x.trim()).filter(Boolean).slice(0,16);}
+  function syncPlanRows(kind,count){
+    const isVideo=kind==='video';
+    const host=document.getElementById(isVideo?'rdVideoItems':'rdPostItems');
+    if(!host)return;
+    const old=Array.from(host.querySelectorAll('.rdp-plan-entry')).map(row=>({
+      title:row.querySelector('.rdp-plan-title')?.value||'',
+      description:row.querySelector('.rdp-plan-description')?.value||''
+    }));
+    const noun=isVideo?'Reel':'Post';
+    const safeCount=Math.max(0,Math.min(15,Number(count)||0));
+    host.innerHTML='';
+    for(let i=0;i<safeCount;i++){
+      const title=old[i]?.title||'',description=old[i]?.description||'';
+      host.insertAdjacentHTML('beforeend',
+        '<div class="rdp-plan-entry" data-plan-index="'+i+'">'+
+          '<div class="rdp-entry-head">'+noun.toUpperCase()+' '+String(i+1).padStart(2,'0')+'</div>'+
+          '<div class="rdp-grid">'+
+            '<div class="rdp-field"><label>'+noun+' '+(i+1)+' Title *</label><input class="rdp-plan-title" required maxlength="120" value="'+esc(title)+'" placeholder="Enter '+noun.toLowerCase()+' title"></div>'+
+            '<div class="rdp-field"><label>'+noun+' '+(i+1)+' Description</label><input class="rdp-plan-description" maxlength="240" value="'+esc(description)+'" placeholder="Describe this '+noun.toLowerCase()+'"></div>'+
+          '</div>'+
+        '</div>');
+    }
+  }
+  function addObjectiveInput(value){
+    const host=document.getElementById('rdObjectiveItems');
+    if(!host)return;
+    if(host.querySelectorAll('.rdp-objective-row').length>=6){say('Maximum 6 campaign objectives allowed.',true);return;}
+    const n=host.querySelectorAll('.rdp-objective-row').length+1;
+    host.insertAdjacentHTML('beforeend',
+      '<div class="rdp-objective-row"><input class="rdp-objective-input" maxlength="220" value="'+esc(value||'')+'" placeholder="Objective '+n+' – e.g. Increase restaurant enquiries" aria-label="Campaign objective '+n+'"><button type="button" class="rdp-remove-objective" data-remove-objective aria-label="Remove objective">×</button></div>');
+  }
+  function collectPlanRows(kind){
+    const host=document.getElementById(kind==='video'?'rdVideoItems':'rdPostItems');
+    return Array.from(host.querySelectorAll('.rdp-plan-entry')).map((row,index)=>{
+      const title=row.querySelector('.rdp-plan-title').value.trim();
+      const description=row.querySelector('.rdp-plan-description').value.trim();
+      if(!title)throw new Error((kind==='video'?'Reel ':'Creative Post ')+(index+1)+' needs a title.');
+      return description?title+' | '+description:title;
+    });
+  }
+  function collectObjectives(){
+    return Array.from(document.querySelectorAll('#rdObjectiveItems .rdp-objective-input'))
+      .map(input=>input.value.trim()).filter(Boolean).slice(0,6);
+  }
   async function openInviteModal(){
     await ensureAdmin();
     const result=await db.from('packages').select('id,name,starting_price,description,features').eq('is_active',true).order('display_order',{ascending:true});
@@ -154,8 +205,9 @@
     document.getElementById('rdMonth').value=String(now.getMonth());document.getElementById('rdYear').value=String(now.getFullYear());
     document.getElementById('rdReels').value='4';document.getElementById('rdPosts').value='6';document.getElementById('rdPreset').value='custom';
     document.getElementById('rdBilling').value='monthly';document.getElementById('rdPackageLabel').value='Monthly Content Plan';
-    document.getElementById('rdFee').value='';document.getElementById('rdVideoConcepts').value='';document.getElementById('rdPostConcepts').value='';
-    document.getElementById('rdObjectives').value='';document.getElementById('rdNotes').value='';
+    document.getElementById('rdFee').value='';document.getElementById('rdNotes').value='';
+    syncPlanRows('video',4);syncPlanRows('post',6);
+    document.getElementById('rdObjectiveItems').innerHTML='';addObjectiveInput('');
     document.getElementById('rdMonth').disabled=false;document.getElementById('rdYear').disabled=false;
     showPortalModal('rdPortalInviteModal');
   }
@@ -170,6 +222,8 @@
     if(postMatch)document.getElementById('rdPosts').value=String(Math.min(15,Number(postMatch[1])));
     document.getElementById('rdFee').value=Number(p.starting_price||0);
     document.getElementById('rdPackageLabel').value=p.name;
+    syncPlanRows('video',Number(document.getElementById('rdReels').value));
+    syncPlanRows('post',Number(document.getElementById('rdPosts').value));
   }
   async function submitPortalInvite(event){
     event.preventDefault();
@@ -191,9 +245,10 @@
       const selectedId=document.getElementById('rdPreset').value;
       const pkg=selectedId==='custom'?null:portalPackages.find(x=>String(x.id)===String(selectedId));
       const packageName=document.getElementById('rdPackageLabel').value.trim()||(pkg?pkg.name:'Monthly Content Plan');
-      const videoConcepts=splitLines(document.getElementById('rdVideoConcepts').value);
-      const postConcepts=splitLines(document.getElementById('rdPostConcepts').value);
-      const objectives=splitLines(document.getElementById('rdObjectives').value);
+      const videoConcepts=collectPlanRows('video');
+      const postConcepts=collectPlanRows('post');
+      const objectives=collectObjectives();
+      if(!objectives.length)throw new Error('Add at least one Campaign Objective. It will appear on Page 1.');
       const notes=document.getElementById('rdNotes').value.trim(),address=document.getElementById('rdAddress').value.trim(),instagram=document.getElementById('rdInstagram').value.trim();
       const firstDate=new Date(year,monthIndex,1),lastDate=new Date(year,monthIndex+1,0);
       const dateOnly=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
