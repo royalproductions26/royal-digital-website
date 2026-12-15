@@ -50,8 +50,8 @@
               ? '<button class="secondary" data-portal-status="active" data-client-id="'+esc(c.id)+'">Reopen</button>'
               : '<small>Awaiting client activation</small>';
         const pdf=a&&a.status==='accepted'&&a.pdf_storage_path?'<button class="secondary" data-portal-pdf="'+esc(a.id)+'">Accepted PDF</button>':'';
-        const branches=branchRecords.filter(x=>x.portal_client_id===c.id);
-        return '<div class="item"><div class="item-info"><div class="video-thumb">RD</div><div><strong>'+esc(c.business_name)+'</strong><small>'+esc(c.contact_name)+' · '+esc(c.email)+' · '+esc(c.phone)+'</small><small>'+esc(c.package_name||'No package')+' · '+price+'</small><span class="status">'+esc(c.status)+'</span><small>'+(branches.length?branches.length+' branch location(s)':'Single location / branches not added')+'</small><small>'+(a?'Agreement '+esc(a.agreement_number)+' · '+esc(a.status):'No agreement yet')+'</small></div></div><div class="actions"><button class="secondary" data-portal-branches="'+esc(c.id)+'">Manage Branches</button>'+edit+pdf+statusAction+'</div></div>';
+        const branches=branchRecords.filter(x=>x.portal_client_id===c.id);\n        const mappedFrom=branches.filter(x=>x.source_client_id).length;
+        return '<div class="item"><div class="item-info"><div class="video-thumb">RD</div><div><strong>'+esc(c.business_name)+'</strong><small>'+esc(c.contact_name)+' · '+esc(c.email)+' · '+esc(c.phone)+'</small><small>'+esc(c.package_name||'No package')+' · '+price+'</small><span class="status">'+esc(c.status)+'</span><small>'+(branches.length?branches.length+' child panel(s) / location(s)':'Single location / branches not added')+(mappedFrom?' · '+mappedFrom+' mapped existing client(s)':'')+'</small><small>'+(a?'Agreement '+esc(a.agreement_number)+' · '+esc(a.status):'No agreement yet')+'</small></div></div><div class="actions"><button class="secondary" data-portal-branches="'+esc(c.id)+'">Manage / Map Child Clients</button>'+edit+pdf+statusAction+'</div></div>';
       }).join(''):'<div class="empty">No clients yet. Use Client Portal Actions to create a client invitation.</div>';
       box.innerHTML=nav+rows; return;
     }
@@ -90,7 +90,7 @@
         db.from('client_agreements').select('id,portal_client_id,agreement_number,title,status,pdf_storage_path,accepted_at,viewed_at,template_id,package_snapshot,agreement_html_snapshot,client_name_snapshot,client_email_snapshot,client_phone_snapshot,created_at').order('created_at',{ascending:false}),
         db.from('client_reports').select('id,portal_client_id,title,period_start,period_end,storage_path,file_name,status,published_at,created_at,branch_id').order('created_at',{ascending:false}),
         db.from('client_invites').select('id,portal_client_id,agreement_id,invite_email,expires_at,used_at,revoked_at,created_at').order('created_at',{ascending:false}),
-        db.from('client_branches').select('id,portal_client_id,branch_name,address,status,display_order').order('display_order')
+        db.from('client_branches').select('id,portal_client_id,branch_name,address,status,display_order,source_client_id').order('display_order')
       ]);
       for(const result of [cr,ar,rr,ir,br]) if(result.error) throw result.error;
       agreements=new Map((ar.data||[]).map(a=>[a.id,a]));
@@ -498,7 +498,7 @@
     const {data:rows,error}=await db.from('client_branches').select('id,branch_name,address,phone,email,instagram_handle,status,display_order').eq('portal_client_id',clientId).order('display_order');
     if(error)throw error;
     const list=rows||[];
-    const action=prompt('Manage branches for '+client.business_name+'\n\n1. Add branch\n2. Edit branch details\n3. Pause / resume branch\n4. Close branch\n5. Delete branch\n\nEnter 1–5.','1');
+    const action=prompt('Manage child businesses / branches for '+client.business_name+'\n\n1. Add new child / branch\n2. Edit branch details\n3. Pause / resume branch\n4. Close branch\n5. Delete branch\n6. Map an existing client as a child\n\nEnter 1–6.','1');
     if(action===null)return;
     if(action==='1'){
       const name=prompt('Branch name:');if(!name||!name.trim())return;
@@ -506,6 +506,17 @@
       const phone=prompt('Branch phone (optional):')||'';
       const instagram=prompt('Branch Instagram (optional):')||'';
       const result=await db.from('client_branches').insert({portal_client_id:clientId,branch_name:name.trim(),address:address.trim()||null,phone:phone.trim()||null,instagram_handle:instagram.trim()||null,display_order:list.length});
+      if(result.error)throw result.error;
+    }else if(action==='6'){
+      const candidates=Array.from(clientRecords.values()).filter(x=>x.id!==clientId&&!branchRecords.some(b=>b.source_client_id===x.id));
+      if(!candidates.length){say('No unmapped client records available. Create the child client first, then map it here.',true);return;}
+      const options=candidates.map((x,i)=>(i+1)+'. '+x.business_name+' · '+(x.email||'No email')).join('\\n');
+      const selected=Number(prompt('Select the existing client to map under '+client.business_name+':\\n'+options,'1'));
+      if(!Number.isInteger(selected)||selected<1||selected>candidates.length)return;
+      const child=candidates[selected-1];
+      const duplicate=list.some(b=>b.source_client_id===child.id);
+      if(duplicate){say('This client is already mapped under this parent.',true);return;}
+      const result=await db.from('client_branches').insert({portal_client_id:clientId,source_client_id:child.id,branch_name:child.business_name,address:child.address||null,phone:child.phone||null,instagram_handle:child.instagram_handle||null,display_order:list.length});
       if(result.error)throw result.error;
     }else if(['2','3','4','5'].includes(action)){
       if(!list.length){say('No branches are registered for this client yet.',true);return;}
