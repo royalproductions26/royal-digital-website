@@ -21,36 +21,78 @@
     if (result.error || !result.data.user || result.data.user.id !== ADMIN_ID) throw new Error('Only the Royal Digital admin can manage client portal records.');
     return result.data.user;
   }
+  let portalView = 'clients';
+  let portalReports = [];
+  let portalInvites = [];
+  function portalNav() {
+    return '<div class="rdp-portal-nav" id="rdPortalViews">' +
+      ['clients','agreements','reports','invitations'].map(v =>
+        '<button type="button" data-portal-view="'+v+'" class="'+(portalView===v?'active':'')+'">'+
+        ({clients:'Clients',agreements:'Agreements',reports:'Monthly Reports',invitations:'Invitations'}[v])+'</button>'
+      ).join('') + '</div>';
+  }
+  function renderPortalView() {
+    const nav=portalNav();
+    if(portalView==='clients') {
+      const latest=new Map();
+      Array.from(agreements.values()).forEach(a=>{if(!latest.has(a.portal_client_id))latest.set(a.portal_client_id,a);});
+      const clients=Array.from(clientRecords.values());
+      const rows=clients.length?clients.map(c=>{
+        const a=latest.get(c.id);
+        const price=c.package_price==null?'Price not set':'₹'+Number(c.package_price).toLocaleString('en-IN');
+        const edit=a&&a.status==='invited'&&!a.accepted_at&&!a.pdf_storage_path?'<button class="secondary" data-portal-edit="'+esc(a.id)+'">Edit Invitation</button>':'';
+        const statusAction=c.status==='active'
+          ? '<button class="secondary" data-portal-status="paused" data-client-id="'+esc(c.id)+'">Pause</button><button class="secondary" data-portal-status="closed" data-client-id="'+esc(c.id)+'">Close</button>'
+          : c.status==='closed'
+            ? '<button class="secondary" data-portal-status="active" data-client-id="'+esc(c.id)+'">Reactivate</button>'
+            : '<button class="secondary" data-portal-status="active" data-client-id="'+esc(c.id)+'">Activate</button>';
+        const pdf=a&&a.status==='accepted'&&a.pdf_storage_path?'<button class="secondary" data-portal-pdf="'+esc(a.id)+'">Accepted PDF</button>':'';
+        return '<div class="item"><div class="item-info"><div class="video-thumb">RD</div><div><strong>'+esc(c.business_name)+'</strong><small>'+esc(c.contact_name)+' · '+esc(c.email)+' · '+esc(c.phone)+'</small><small>'+esc(c.package_name||'No package')+' · '+price+'</small><span class="status">'+esc(c.status)+'</span><small>'+(a?'Agreement '+esc(a.agreement_number)+' · '+esc(a.status):'No agreement yet')+'</small></div></div><div class="actions">'+edit+pdf+statusAction+'</div></div>';
+      }).join(''):'<div class="empty">No clients yet. Use Client Portal Actions to create a client invitation.</div>';
+      box.innerHTML=nav+rows; return;
+    }
+    if(portalView==='agreements') {
+      const rows=Array.from(agreements.values());
+      box.innerHTML=nav+(rows.length?rows.map(a=>{
+        const c=clientRecords.get(a.portal_client_id)||{};
+        const edit=a.status==='invited'&&!a.accepted_at&&!a.pdf_storage_path?'<button class="secondary" data-portal-edit="'+esc(a.id)+'">Edit</button>':'';
+        const pdf=a.status==='accepted'&&a.pdf_storage_path?'<button class="secondary" data-portal-pdf="'+esc(a.id)+'">Download PDF</button>':'';
+        return '<div class="item"><div class="item-info"><div class="video-thumb">AG</div><div><strong>'+esc(a.title||'Service Agreement')+'</strong><small>'+esc(c.business_name||'Client')+' · '+esc(a.client_email_snapshot||c.email||'')+'</small><small>'+esc(a.agreement_number)+' · '+esc(a.status)+'</small></div></div><div class="actions">'+edit+pdf+'</div></div>';
+      }).join(''):'<div class="empty">No agreements found.</div>'); return;
+    }
+    if(portalView==='reports') {
+      box.innerHTML=nav+(portalReports.length?portalReports.map(r=>{
+        const c=clientRecords.get(r.portal_client_id)||{};
+        return '<div class="item"><div class="item-info"><div class="video-thumb">PDF</div><div><strong>'+esc(r.title)+'</strong><small>'+esc(c.business_name||'Client')+' · '+esc(r.period_start)+' to '+esc(r.period_end)+'</small><small>'+esc(r.file_name)+' · '+esc(r.status)+'</small></div></div><div class="actions">'+(r.status==='published'?'<button class="secondary" data-report-download="'+esc(r.id)+'">Download</button><button class="secondary" data-report-archive="'+esc(r.id)+'">Archive</button>':'<span class="status">Archived</span>')+'</div></div>';
+      }).join(''):'<div class="empty">No monthly reports uploaded yet. Use Client Portal Actions → Upload Monthly PDF Report.</div>'); return;
+    }
+    box.innerHTML=nav+(portalInvites.length?portalInvites.map(i=>{
+      const c=clientRecords.get(i.portal_client_id)||{};
+      const state=i.revoked_at?'Revoked':i.used_at?'Used':new Date(i.expires_at)<new Date()?'Expired':'Pending';
+      return '<div class="item"><div class="item-info"><div class="video-thumb">INV</div><div><strong>'+esc(c.business_name||'Client Invitation')+'</strong><small>'+esc(i.invite_email)+'</small><small>Expires: '+esc(new Date(i.expires_at).toLocaleString('en-IN'))+'</small><span class="status">'+state+'</span></div></div><div class="actions">'+(!i.used_at&&!i.revoked_at?'<button class="danger" data-invite-revoke="'+esc(i.id)+'">Revoke</button>':'')+'</div></div>';
+    }).join(''):'<div class="empty">No invitations found.</div>');
+  }
   async function load() {
     active = true;
-    title.textContent = 'Client Portal — Clients, Agreements & Reports';
+    title.textContent = 'Client Portal — Management';
     addButton.textContent = '+ Client Portal Actions';
     tabs.querySelectorAll('button').forEach(b => b.classList.toggle('active', b === tab));
-    box.textContent = 'Loading portal clients…';
+    box.textContent = 'Loading client portal records…';
     try {
       await ensureAdmin();
-      const [cr, ar] = await Promise.all([
+      const [cr,ar,rr,ir]=await Promise.all([
         db.from('portal_clients').select('id,business_name,contact_name,email,phone,address,instagram_handle,package_name,package_price,package_frequency,package_details,service_start_date,service_end_date,status,created_at').order('created_at',{ascending:false}),
-        db.from('client_agreements').select('id,portal_client_id,agreement_number,title,status,pdf_storage_path,accepted_at,viewed_at,template_id,package_snapshot,agreement_html_snapshot,client_name_snapshot,client_email_snapshot,client_phone_snapshot').order('created_at',{ascending:false})
+        db.from('client_agreements').select('id,portal_client_id,agreement_number,title,status,pdf_storage_path,accepted_at,viewed_at,template_id,package_snapshot,agreement_html_snapshot,client_name_snapshot,client_email_snapshot,client_phone_snapshot,created_at').order('created_at',{ascending:false}),
+        db.from('client_reports').select('id,portal_client_id,title,period_start,period_end,storage_path,file_name,status,published_at,created_at').order('created_at',{ascending:false}),
+        db.from('client_invites').select('id,portal_client_id,agreement_id,invite_email,expires_at,used_at,revoked_at,created_at').order('created_at',{ascending:false})
       ]);
-      if (cr.error) throw cr.error;
-      if (ar.error) throw ar.error;
-      agreements = new Map((ar.data || []).map(a => [a.id,a]));
-      clientRecords = new Map((cr.data || []).map(c => [c.id,c]));
-      const latest = new Map();
-      (ar.data || []).forEach(a => { if (!latest.has(a.portal_client_id)) latest.set(a.portal_client_id,a); });
-      const clients = cr.data || [];
-      if (!clients.length) { box.innerHTML = '<div class="empty">No clients yet. Use Client Portal Actions to create a client invitation.</div>'; return; }
-      box.innerHTML = clients.map(c => {
-        const a = latest.get(c.id);
-        const status = a ? '<small>Agreement ' + esc(a.agreement_number) + ' · ' + esc(a.status) + '</small>' : '<small>No agreement yet</small>';
-        const pdf = a && a.status === 'accepted' && a.pdf_storage_path ? '<button class="secondary" data-portal-pdf="' + esc(a.id) + '">Download accepted PDF</button>' : '';
-        const edit = a && a.status === 'invited' && !a.accepted_at && !a.pdf_storage_path
-          ? '<button class="secondary" data-portal-edit="' + esc(a.id) + '">Edit invited agreement</button>' : '';
-        const price = c.package_price == null ? 'Price not set' : '₹' + Number(c.package_price).toLocaleString('en-IN');
-        return '<div class="item"><div class="item-info"><div class="video-thumb">RD</div><div><strong>' + esc(c.business_name) + '</strong><small>' + esc(c.contact_name) + ' · ' + esc(c.email) + ' · ' + esc(c.phone) + '</small><small>' + esc(c.package_name || 'No package') + ' · ' + price + '</small><span class="status">' + esc(c.status) + '</span>' + status + '</div></div><div class="actions">' + edit + pdf + '</div></div>';
-      }).join('');
-    } catch (e) { box.textContent = e.message; }
+      for(const result of [cr,ar,rr,ir]) if(result.error) throw result.error;
+      agreements=new Map((ar.data||[]).map(a=>[a.id,a]));
+      clientRecords=new Map((cr.data||[]).map(c=>[c.id,c]));
+      portalReports=rr.data||[];
+      portalInvites=ir.data||[];
+      renderPortalView();
+    } catch(e) { box.textContent=e.message; }
   }
 
   const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
@@ -63,6 +105,9 @@
   let portalPackages = [];
   function setupPortalModals() {
     if (document.getElementById('rdPortalActionModal')) return;
+    const navStyle=document.createElement('style');
+    navStyle.textContent='.rdp-portal-nav{display:flex;gap:7px;overflow-x:auto;padding:10px 0 16px;margin-bottom:8px}.rdp-portal-nav button{white-space:nowrap;background:#292929;color:#eee;border:1px solid #494949;border-radius:7px;padding:9px 13px;font-weight:700}.rdp-portal-nav button.active{background:#d4af37;color:#080808;border-color:#d4af37}';
+    document.head.appendChild(navStyle);
     const style=document.createElement('style');
     style.textContent =
       '.rdp-overlay{position:fixed;inset:0;z-index:10020;display:none;align-items:center;justify-content:center;padding:14px;background:rgba(0,0,0,.82)}' +
@@ -416,6 +461,29 @@
   }
   function actions() { setupPortalModals(); showPortalModal('rdPortalActionModal'); }
   box.addEventListener('click', async event => {
+    const view=event.target.closest('[data-portal-view]');
+    if(view){portalView=view.dataset.portalView;renderPortalView();return;}
+    const statusButton=event.target.closest('[data-portal-status]');
+    if(statusButton){
+      try{await ensureAdmin();const {error}=await db.from('portal_clients').update({status:statusButton.dataset.portalStatus,updated_at:new Date().toISOString()}).eq('id',statusButton.dataset.clientId);if(error)throw error;say('Client status updated.');await load();}
+      catch(e){say(e.message,true);}return;
+    }
+    const reportDownload=event.target.closest('[data-report-download]');
+    if(reportDownload){
+      try{await ensureAdmin();const report=portalReports.find(x=>x.id===reportDownload.dataset.reportDownload);if(!report)throw new Error('Report not found.');const {data,error}=await db.storage.from('client-private-documents').createSignedUrl(report.storage_path,90,{download:report.file_name});if(error)throw error;window.open(data.signedUrl,'_blank','noopener');}
+      catch(e){say(e.message,true);}return;
+    }
+    const reportArchive=event.target.closest('[data-report-archive]');
+    if(reportArchive){
+      try{await ensureAdmin();const {error}=await db.from('client_reports').update({status:'archived'}).eq('id',reportArchive.dataset.reportArchive);if(error)throw error;say('Report archived.');await load();}
+      catch(e){say(e.message,true);}return;
+    }
+    const inviteRevoke=event.target.closest('[data-invite-revoke]');
+    if(inviteRevoke){
+      if(!confirm('Revoke this unused invitation? The link will no longer be valid.'))return;
+      try{await ensureAdmin();const {error}=await db.from('client_invites').update({revoked_at:new Date().toISOString()}).eq('id',inviteRevoke.dataset.inviteRevoke).is('used_at',null);if(error)throw error;say('Invitation revoked.');await load();}
+      catch(e){say(e.message,true);}return;
+    }
     const edit=event.target.closest('[data-portal-edit]');
     if(edit){
       const agreement=agreements.get(edit.dataset.portalEdit);
