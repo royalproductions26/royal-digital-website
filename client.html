@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#080808">
+  <title>Client Portal | Royal Digital</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Playfair+Display:wght@600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js" defer></script>
+  <link rel="stylesheet" href="/client-portal/portal.css">
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <a class="brand" href="/"><span>ROYAL</span> DIGITAL</a>
+      <span class="secure-note">CLIENT PORTAL</span>
+    </header>
+    <main>
+      <section id="authView" class="panel auth-panel">
+        <p class="eyebrow">WELCOME TO ROYAL DIGITAL</p>
+        <h1>Your work. Your reports.<br><em>One place.</em></h1>
+        <p class="muted">Sign in with the same email address used for your Royal Digital agreement invitation.</p>
+        <div id="inviteNotice" class="notice hidden"></div>
+        <button id="googleBtn" class="button google" type="button">Continue with Google</button>
+        <div class="split"><span></span><small>OR CONTINUE WITH EMAIL</small><span></span></div>
+        <form id="authForm" class="form-grid">
+          <label>Email address<input id="email" type="email" autocomplete="email" required placeholder="you@business.com"></label>
+          <label>Password<input id="password" type="password" autocomplete="current-password" minlength="8" required placeholder="Minimum 8 characters"></label>
+          <label id="confirmWrap" class="hidden">Confirm password<input id="confirmPassword" type="password" autocomplete="new-password" minlength="8"></label>
+          <button id="emailSubmit" class="button primary" type="submit">Sign in</button>
+        </form>
+        <p class="switch-auth"><span id="authModeText">New to the portal?</span> <button id="modeToggle" class="text-button" type="button">Create account</button></p>
+        <p id="authMessage" class="message" role="status" aria-live="polite"></p>
+      </section>
+
+      <section id="dashboardView" class="hidden">
+        <div class="welcome-row">
+          <div><p class="eyebrow">ROYAL DIGITAL / CLIENT SPACE</p><h1 id="welcomeTitle">Your dashboard</h1><p id="welcomeSub" class="muted"></p></div>
+          <button id="logoutBtn" class="button ghost" type="button">Sign out</button>
+        </div>
+        <div class="stats-grid">
+          <article class="stat-card"><span>ACCOUNT</span><strong id="accountStatus">—</strong></article>
+          <article class="stat-card"><span>AGREEMENTS</span><strong id="agreementCount">0</strong></article>
+          <article class="stat-card"><span>REPORTS</span><strong id="reportCount">0</strong></article>
+        </div>
+        <section class="content-panel"><div class="section-heading"><div><p class="eyebrow">YOUR DOCUMENTS</p><h2>Agreements</h2></div></div><div id="agreementsList" class="document-list"><p class="muted">Loading agreements…</p></div></section>
+        <section class="content-panel"><div class="section-heading"><div><p class="eyebrow">MONTHLY PERFORMANCE</p><h2>Instagram Reports</h2></div></div><div id="reportsList" class="document-list"><p class="muted">Loading reports…</p></div></section>
+        <p id="dashboardMessage" class="message" role="status" aria-live="polite"></p>
+      </section>
+    </main>
+    <footer>© <span id="year"></span> Royal Digital · Vijayapura</footer>
+  </div>
+
+  <dialog id="agreementDialog" class="agreement-dialog">
+    <form method="dialog" class="dialog-head"><div><p class="eyebrow">PLEASE READ CAREFULLY</p><h2 id="agreementTitle">Service Agreement</h2></div><button class="close-button" value="cancel" aria-label="Close">×</button></form>
+    <div id="agreementBody" class="agreement-body"></div>
+    <form id="acceptForm" class="form-grid acceptance-form">
+      <label>Full name<input id="acceptName" required autocomplete="name"></label>
+      <label>Mobile number<input id="acceptPhone" required inputmode="tel" autocomplete="tel"></label>
+      <label class="consent"><input id="acceptConsent" type="checkbox" required> I have read and agree to the terms of this agreement.</label>
+      <div class="dialog-actions"><button id="declineBtn" class="button ghost" type="button">Not accepted</button><button id="acceptBtn" class="button primary" type="submit">Accept agreement</button></div>
+      <p id="acceptMessage" class="message" role="status" aria-live="polite"></p>
+    </form>
+  </dialog>
+  <script src="/client-portal/portal.js" defer></script>
+</body>
+</html>
