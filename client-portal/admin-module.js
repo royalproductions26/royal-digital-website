@@ -97,7 +97,8 @@
     say('Creating client and agreement invite…');
     const {data,error} = await db.functions.invoke('create-client-invite',{body:{
       client:{business_name:business.trim(),contact_name:contact.trim(),email:email.trim(),phone:phone.trim(),address,instagram_handle:instagram,package_name:packageName,package_price:price,package_frequency:frequency,package_details:{deliverables:deliverables.split(/\r?\n/).map(x=>x.trim()).filter(Boolean)}},
-      agreement:{title:titleText,body:terms.trim(),template_id:templateId}
+      agreement:{title:titleText,body:terms.trim(),template_id:templateId},
+      portal_origin: location.origin
     }});
     if (error) throw error;
     if (!data || !data.success || !data.invite_url) throw new Error(data && data.error ? data.error : 'Invitation link was not created.');
