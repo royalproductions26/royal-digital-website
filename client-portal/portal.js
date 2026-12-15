@@ -221,7 +221,11 @@
       footer.textContent='Accepted electronically by: '+name+'\nMobile: '+phone+'\nAcceptance date: '+new Date().toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})+'\nAcceptance method: Website agreement acceptance (not Aadhaar eSign).';
       doc.append(title,ref,body,footer);
     }
-    document.body.appendChild(doc);
+    // The agreement is accepted inside a native modal <dialog>, which lives in the
+    // browser top layer. Render the temporary PDF node inside that same dialog;
+    // a body-level fixed node can sit behind the modal and be captured as a blank page.
+    const renderHost=document.getElementById('agreementDialog')||document.body;
+    renderHost.appendChild(doc);
     try{
       const images=Array.from(doc.querySelectorAll('img'));
       await Promise.all(images.map(img=>img.complete?Promise.resolve():new Promise(resolve=>{img.onload=resolve;img.onerror=resolve;})));
@@ -236,7 +240,10 @@
         image:{type:'jpeg',quality:.96},html2canvas:{scale:1.5,useCORS:true},
         jsPDF:{unit:'mm',format:'a4',orientation:'portrait'}
       };
-      return await window.html2pdf().set(options).from(doc).outputPdf('datauristring');
+      const dataUri=await window.html2pdf().set(options).from(doc).outputPdf('datauristring');
+      const encoded=String(dataUri||'').split(',')[1]||'';
+      if(!encoded||encoded.length<16000)throw new Error('PDF generation produced an unusually small file. Please refresh and try again; the agreement was not accepted.');
+      return dataUri;
     }finally{doc.remove();}
   }
   function renderAgreements() {
