@@ -125,7 +125,7 @@
     select.innerHTML='<option value="all">All Branches</option>'+active.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.branch_name)+'</option>').join('');
     select.value=state.selectedBranch;
     host.innerHTML='<article class="branch-card main-business-card"><span class="branch-card-kicker">MAIN CLIENT PANEL · COMBINED OVERVIEW</span><strong>'+esc($('welcomeTitle').textContent||'Main Business')+'</strong><span>All child business panels and combined reports</span></article>' + (active.length?active.map(x=>'<article class="branch-card"><span class="branch-card-kicker">CHILD BUSINESS / LOCATION</span><strong>'+esc(x.branch_name)+'</strong>'+(x.address?'<span>'+esc(x.address)+'</span>':'')+(x.phone?'<span>'+esc(x.phone)+'</span>':'')+(x.instagram_handle?'<span>'+esc(x.instagram_handle)+'</span>':'')+'</article>').join(''):'<div class="empty-state">Your child business panels will appear here once Royal Digital maps them.</div>');
-    $('branchesPanel').classList.toggle('hidden',state.branches.length===0);
+    $('branchesPanel').classList.remove('hidden');
   }
   $('branchFilter')?.addEventListener('change',()=>{
     state.selectedBranch=$('branchFilter').value;
