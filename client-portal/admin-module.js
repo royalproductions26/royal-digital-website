@@ -24,6 +24,7 @@
   let portalView = 'clients';
   let portalReports = [];
   let portalInvites = [];
+  let branchRecords = [];
   function portalNav() {
     return '<div class="rdp-portal-nav" id="rdPortalViews">' +
       ['clients','agreements','reports','invitations'].map(v =>
@@ -49,7 +50,8 @@
               ? '<button class="secondary" data-portal-status="active" data-client-id="'+esc(c.id)+'">Reopen</button>'
               : '<small>Awaiting client activation</small>';
         const pdf=a&&a.status==='accepted'&&a.pdf_storage_path?'<button class="secondary" data-portal-pdf="'+esc(a.id)+'">Accepted PDF</button>':'';
-        return '<div class="item"><div class="item-info"><div class="video-thumb">RD</div><div><strong>'+esc(c.business_name)+'</strong><small>'+esc(c.contact_name)+' · '+esc(c.email)+' · '+esc(c.phone)+'</small><small>'+esc(c.package_name||'No package')+' · '+price+'</small><span class="status">'+esc(c.status)+'</span><small>'+(a?'Agreement '+esc(a.agreement_number)+' · '+esc(a.status):'No agreement yet')+'</small></div></div><div class="actions">'+edit+pdf+statusAction+'</div></div>';
+        const branches=branchRecords.filter(x=>x.portal_client_id===c.id);
+        return '<div class="item"><div class="item-info"><div class="video-thumb">RD</div><div><strong>'+esc(c.business_name)+'</strong><small>'+esc(c.contact_name)+' · '+esc(c.email)+' · '+esc(c.phone)+'</small><small>'+esc(c.package_name||'No package')+' · '+price+'</small><span class="status">'+esc(c.status)+'</span><small>'+(branches.length?branches.length+' branch location(s)':'Single location / branches not added')+'</small><small>'+(a?'Agreement '+esc(a.agreement_number)+' · '+esc(a.status):'No agreement yet')+'</small></div></div><div class="actions">'+edit+pdf+statusAction+'</div></div>';
       }).join(''):'<div class="empty">No clients yet. Use Client Portal Actions to create a client invitation.</div>';
       box.innerHTML=nav+rows; return;
     }
@@ -82,17 +84,19 @@
     box.textContent = 'Loading client portal records…';
     try {
       await ensureAdmin();
-      const [cr,ar,rr,ir]=await Promise.all([
+      const [cr,ar,rr,ir,br]=await Promise.all([
         db.from('portal_clients').select('id,business_name,contact_name,email,phone,address,instagram_handle,package_name,package_price,package_frequency,package_details,service_start_date,service_end_date,status,created_at').order('created_at',{ascending:false}),
         db.from('client_agreements').select('id,portal_client_id,agreement_number,title,status,pdf_storage_path,accepted_at,viewed_at,template_id,package_snapshot,agreement_html_snapshot,client_name_snapshot,client_email_snapshot,client_phone_snapshot,created_at').order('created_at',{ascending:false}),
-        db.from('client_reports').select('id,portal_client_id,title,period_start,period_end,storage_path,file_name,status,published_at,created_at').order('created_at',{ascending:false}),
-        db.from('client_invites').select('id,portal_client_id,agreement_id,invite_email,expires_at,used_at,revoked_at,created_at').order('created_at',{ascending:false})
+        db.from('client_reports').select('id,portal_client_id,title,period_start,period_end,storage_path,file_name,status,published_at,created_at,branch_id').order('created_at',{ascending:false}),
+        db.from('client_invites').select('id,portal_client_id,agreement_id,invite_email,expires_at,used_at,revoked_at,created_at').order('created_at',{ascending:false}),
+        db.from('client_branches').select('id,portal_client_id,branch_name,address,status,display_order').order('display_order')
       ]);
-      for(const result of [cr,ar,rr,ir]) if(result.error) throw result.error;
+      for(const result of [cr,ar,rr,ir,br]) if(result.error) throw result.error;
       agreements=new Map((ar.data||[]).map(a=>[a.id,a]));
       clientRecords=new Map((cr.data||[]).map(c=>[c.id,c]));
       portalReports=rr.data||[];
       portalInvites=ir.data||[];
+      branchRecords=br.data||[];
       renderPortalView();
     } catch(e) { box.textContent=e.message; }
   }
@@ -141,6 +145,7 @@
       '<div class="rdp-field full"><label for="rdAddress">Business Address</label><input id="rdAddress" maxlength="300" placeholder="Full business address"></div>',
       '<div class="rdp-field full"><label for="rdInstagram">Instagram Handle</label><input id="rdInstagram" maxlength="100" placeholder="@business_handle"></div>',
       '</div></div>',
+      '<div class="rdp-section"><h3>BRANCHES & OUTLETS (OPTIONAL)</h3><div class="rdp-field full"><label for="rdBranches">Add one branch per line</label><textarea id="rdBranches" placeholder="Solapur Road | Full address | Phone | @instagram&#10;Station Road | Full address | Phone | @instagram"></textarea><div class="rdp-note">Format: Branch Name | Address | Phone | Instagram. Keep blank for a single-location client. One login will cover every branch entered here.</div></div></div>',
       '<div class="rdp-section"><h3>02 · PLAN & PACKAGE</h3><div class="rdp-grid">',
       '<div class="rdp-field full"><label for="rdPreset">Package Preset</label><select id="rdPreset"><option value="custom">Custom Monthly Content Plan</option></select><div class="rdp-note">Selecting a saved package auto-fills reels, creative posts and fee. You can still adjust the values below for a client-specific plan.</div></div>',
       '<div class="rdp-field"><label for="rdBilling">Billing Cycle *</label><select id="rdBilling"><option value="monthly">Monthly</option><option value="one_time">One-Time</option><option value="custom">Custom</option></select></div>',
@@ -373,6 +378,12 @@
       const objectives=collectObjectives();
       if(!objectives.length)throw new Error('Add at least one Campaign Objective. It will appear on Page 1.');
       const notes=document.getElementById('rdNotes').value.trim(),address=document.getElementById('rdAddress').value.trim(),instagram=document.getElementById('rdInstagram').value.trim();
+      const branchRows=document.getElementById('rdBranches').value.split(/\r?\n/).map(line=>line.trim()).filter(Boolean).map((line,index)=>{
+        const parts=line.split('|').map(x=>x.trim());
+        if(!parts[0])throw new Error('Branch '+(index+1)+' needs a name.');
+        return {branch_name:parts[0],address:parts[1]||null,phone:parts[2]||null,instagram_handle:parts[3]||null,display_order:index};
+      });
+      if(branchRows.length>100)throw new Error('Maximum 100 branches can be added at once.');
       const firstDate=new Date(year,monthIndex,1),lastDate=new Date(year,monthIndex+1,0);
       const dateOnly=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
       const plan={
@@ -408,7 +419,13 @@
       if(result.error)throw result.error;
       const data=result.data;
       if(!data||!data.success||!data.invite_url)throw new Error(data&&data.error?data.error:'Invitation link was not created.');
-      document.getElementById('rdInviteResultText').textContent='Agreement '+data.agreement_number+' has been created for '+business+'. The invitation is valid until '+new Date(data.expires_at).toLocaleDateString('en-IN')+'.';
+      if(branchRows.length){
+        const parent=await db.from('portal_clients').select('id').eq('email',email).single();
+        if(parent.error||!parent.data)throw new Error('Invitation created, but the parent client could not be located to save branch locations: '+(parent.error?.message||'Client not found.'));
+        const savedBranches=await db.from('client_branches').insert(branchRows.map(x=>({...x,portal_client_id:parent.data.id})));
+        if(savedBranches.error)throw new Error('Invitation created, but branch locations could not be saved: '+savedBranches.error.message);
+      }
+      document.getElementById('rdInviteResultText').textContent='Agreement '+data.agreement_number+' has been created for '+business+'. '+(branchRows.length?branchRows.length+' branch location(s) added under one client login. ':'')+'The invitation is valid until '+new Date(data.expires_at).toLocaleDateString('en-IN')+'.';
       document.getElementById('rdInviteResultLink').value=data.invite_url;
       hidePortalModal('rdPortalInviteModal');showPortalModal('rdPortalInviteResult');
       await load();say('Client invitation created: '+data.agreement_number);
@@ -454,7 +471,7 @@
         const path = client.id + '/reports/' + Date.now() + '-' + file.name.replace(/[^a-zA-Z0-9._-]/g,'_');
         const upload = await db.storage.from('client-private-documents').upload(path,file,{contentType:'application/pdf',upsert:false});
         if (upload.error) throw upload.error;
-        const insert = await db.from('client_reports').insert({portal_client_id:client.id,title:reportTitle,period_start:start,period_end:end,storage_path:path,file_name:file.name,status:'published',published_at:new Date().toISOString()});
+        const insert = await db.from('client_reports').insert({portal_client_id:client.id,branch_id:branchId,title:reportTitle,period_start:start,period_end:end,storage_path:path,file_name:file.name,status:'published',published_at:new Date().toISOString()});
         if (insert.error) { await db.storage.from('client-private-documents').remove([path]); throw insert.error; }
         await load(); say('Report uploaded and published for ' + client.business_name + '.');
       } catch (e) { say(e.message,true); }
