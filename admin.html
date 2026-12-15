@@ -364,6 +364,6 @@ document.getElementById('tabs').addEventListener('click',e=>{const b=e.target.cl
 db.auth.getSession().then(({data})=>{if(data.session)showApp();});db.auth.onAuthStateChange((event)=>{if(event==='SIGNED_OUT'){document.getElementById('app').style.display='none';document.getElementById('loginBox').style.display='block';}});
 </script>
 
-<script src="/client-portal/admin-module.js?v=20261215-parent-child-map"></script>
+<script src="/client-portal/admin-module.js?v=20261215-multiple-outlet-agreement"></script>
 </body>
 </html>
