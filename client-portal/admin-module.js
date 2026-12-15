@@ -67,7 +67,8 @@
     if(portalView==='reports') {
       box.innerHTML=nav+(portalReports.length?portalReports.map(r=>{
         const c=clientRecords.get(r.portal_client_id)||{};
-        return '<div class="item"><div class="item-info"><div class="video-thumb">PDF</div><div><strong>'+esc(r.title)+'</strong><small>'+esc(c.business_name||'Client')+' · '+esc(r.period_start)+' to '+esc(r.period_end)+'</small><small>'+esc(r.file_name)+' · '+esc(r.status)+'</small></div></div><div class="actions">'+(r.status==='published'?'<button class="secondary" data-report-download="'+esc(r.id)+'">Download</button><button class="secondary" data-report-archive="'+esc(r.id)+'">Archive</button>':'<span class="status">Archived</span>')+'</div></div>';
+        const branch=branchRecords.find(x=>x.id===r.branch_id);
+        return '<div class="item"><div class="item-info"><div class="video-thumb">PDF</div><div><strong>'+esc(r.title)+'</strong><small>'+esc(c.business_name||'Client')+' · '+(branch?esc(branch.branch_name):'All branches')+' · '+esc(r.period_start)+' to '+esc(r.period_end)+'</small><small>'+esc(r.file_name)+' · '+esc(r.status)+'</small></div></div><div class="actions">'+(r.status==='published'?'<button class="secondary" data-report-download="'+esc(r.id)+'">Download</button><button class="secondary" data-report-archive="'+esc(r.id)+'">Archive</button>':'<span class="status">Archived</span>')+'</div></div>';
       }).join(''):'<div class="empty">No monthly reports uploaded yet. Use Client Portal Actions → Upload Monthly PDF Report.</div>'); return;
     }
     box.innerHTML=nav+(portalInvites.length?portalInvites.map(i=>{
