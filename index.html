@@ -174,7 +174,28 @@
       transition: .2s;
     }
 
+    
     .nav-links a:hover { color: var(--gold); }
+
+    /* Client Portal entry point — additive, matching Royal Digital gold theme */
+    .nav-links a.portal-login-link {
+      padding: 8px 13px;
+      border: 1px solid var(--gold);
+      color: var(--gold);
+      border-radius: 3px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .nav-links a.portal-login-link:hover {
+      background: var(--gold);
+      color: #080808;
+    }
+    .footer-links a.portal-login-link {
+      color: var(--gold);
+      font-weight: 700;
+    }
+    .footer-links a.portal-login-link:hover { color: var(--gold-light); }
+
 
     .menu-toggle {
       display: none;
@@ -723,6 +744,7 @@
     .client-card-button{width:100%;font:inherit;text-align:center;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:inherit;background:#141414;border:1px solid var(--line);border-radius:9px;padding:18px;transition:.25s}
     .client-card-button:hover{border-color:var(--gold);transform:translateY(-4px)}
     .client-card-button img{max-width:100%;object-fit:contain}
+    .client-logo-placeholder{width:min(100%,190px);height:100px;display:grid;place-items:center;border:1px solid rgba(212,175,55,.5);border-radius:8px;background:radial-gradient(circle at 30% 20%,rgba(212,175,55,.22),transparent 56%),linear-gradient(145deg,#242018,#090909);color:#f0d27e;font-family:Georgia,serif;font-size:34px;font-weight:800;letter-spacing:3px;text-shadow:0 3px 12px rgba(212,175,55,.18)}
     .client-view-label{font-size:12px;letter-spacing:1px;text-transform:uppercase;color:var(--gold)}
     .client-portfolio-section{border-top:1px solid var(--line);background:#0b0b0b}
     .client-portfolio-section[hidden]{display:none}
@@ -1276,6 +1298,7 @@ a.btn:active, a.btn-outline:active, button.btn:active, button.btn-outline:active
         <a href="#clients">Our Clients</a>
         <a href="#pricing">Packages</a>
         <a href="#contact">Contact</a>
+        <a class="portal-login-link" href="/client">Client Login</a>
       </nav>
     </div>
   </header>
@@ -1666,6 +1689,7 @@ a.btn:active, a.btn-outline:active, button.btn:active, button.btn-outline:active
           <a href="#portfolio">Spotlight</a>
           <a href="#clients">Clients</a>
           <a href="#contact">Contact</a>
+          <a class="portal-login-link" href="/client">Client Login</a>
         </div>
       </div>
 
@@ -1983,23 +2007,27 @@ a.btn:active, a.btn-outline:active, button.btn:active, button.btn-outline:active
 
         if (error) throw error;
 
-        const clientsWithLogos = (data || []).filter(function (client) {
-          return client.name && safeMediaURL(client.logo_url);
+        const visibleClients = (data || []).filter(function (client) {
+          return Boolean(client.name && String(client.name).trim());
         });
 
-        if (clientsWithLogos.length === 0) {
+        if (visibleClients.length === 0) {
           grid.innerHTML =
             '<p class="muted">Our client brands will be showcased here soon.</p>';
           return;
         }
 
-        grid.innerHTML = clientsWithLogos.map(function (client) {
+        grid.innerHTML = visibleClients.map(function (client) {
           const name = escapeHTML(client.name);
           const logoURL = safeMediaURL(client.logo_url);
+          const initials = String(client.name).trim().split(/\s+/).slice(0,2)
+            .map(function (part) { return part.charAt(0).toUpperCase(); }).join('');
 
           return `
             <button class="client-card client-card-button" type="button" data-client-id="${escapeHTML(client.id)}" data-client-name="${name}" aria-label="View ${name} portfolio">
-              <img src="${logoURL}" alt="${name}" loading="lazy">
+              ${logoURL
+                ? `<img src="${logoURL}" alt="${name}" loading="lazy">`
+                : `<span class="client-logo-placeholder" aria-label="${name} initials">${escapeHTML(initials || 'RD')}</span>`}
               <span class="client-view-label">View Portfolio <span aria-hidden="true">→</span></span>
             </button>
           `;

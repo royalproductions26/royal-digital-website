@@ -1,0 +1,9 @@
+# Canonical short routes
+/Clients /client 302
+/Client /client 302
+/Clients/ /client 302
+/Client/ /client 302
+/Admin /admin 302
+/Admin/ /admin 302
+/admin/ /admin 302
+/client/ /client 302
