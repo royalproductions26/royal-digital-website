@@ -221,10 +221,11 @@
       footer.textContent='Accepted electronically by: '+name+'\nMobile: '+phone+'\nAcceptance date: '+new Date().toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})+'\nAcceptance method: Website agreement acceptance (not Aadhaar eSign).';
       doc.append(title,ref,body,footer);
     }
-    // The agreement is accepted inside a native modal <dialog>, which lives in the
-    // browser top layer. Render the temporary PDF node inside that same dialog;
-    // a body-level fixed node can sit behind the modal and be captured as a blank page.
-    const renderHost=document.getElementById('agreementDialog')||document.body;
+    // During first acceptance the native dialog is open and sits in the browser
+    // top layer, so render inside it. During PDF rebuild the dialog is closed;
+    // closed-dialog descendants are not rendered/capturable, so use document.body.
+    const agreementDialog=document.getElementById('agreementDialog');
+    const renderHost=agreementDialog?.open?agreementDialog:document.body;
     renderHost.appendChild(doc);
     try{
       const images=Array.from(doc.querySelectorAll('img'));
@@ -242,7 +243,7 @@
       };
       const dataUri=await window.html2pdf().set(options).from(doc).outputPdf('datauristring');
       const encoded=String(dataUri||'').split(',')[1]||'';
-      if(!encoded||encoded.length<16000)throw new Error('PDF generation produced an unusually small file. Please refresh and try again; the agreement was not accepted.');
+      if(!encoded||encoded.length<16000)throw new Error('PDF rendering returned an unusually small file. No PDF was saved. Please retry; if it continues, contact Royal Digital.');
       return dataUri;
     }finally{doc.remove();}
   }
