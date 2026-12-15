@@ -43,9 +43,11 @@
         const edit=a&&a.status==='invited'&&!a.accepted_at&&!a.pdf_storage_path?'<button class="secondary" data-portal-edit="'+esc(a.id)+'">Edit Invitation</button>':'';
         const statusAction=c.status==='active'
           ? '<button class="secondary" data-portal-status="paused" data-client-id="'+esc(c.id)+'">Pause</button><button class="secondary" data-portal-status="closed" data-client-id="'+esc(c.id)+'">Close</button>'
-          : c.status==='closed'
-            ? '<button class="secondary" data-portal-status="active" data-client-id="'+esc(c.id)+'">Reactivate</button>'
-            : '<button class="secondary" data-portal-status="active" data-client-id="'+esc(c.id)+'">Activate</button>';
+          : c.status==='paused'
+            ? '<button class="secondary" data-portal-status="active" data-client-id="'+esc(c.id)+'">Resume</button>'
+            : c.status==='closed'
+              ? '<button class="secondary" data-portal-status="active" data-client-id="'+esc(c.id)+'">Reopen</button>'
+              : '<small>Awaiting client activation</small>';
         const pdf=a&&a.status==='accepted'&&a.pdf_storage_path?'<button class="secondary" data-portal-pdf="'+esc(a.id)+'">Accepted PDF</button>':'';
         return '<div class="item"><div class="item-info"><div class="video-thumb">RD</div><div><strong>'+esc(c.business_name)+'</strong><small>'+esc(c.contact_name)+' · '+esc(c.email)+' · '+esc(c.phone)+'</small><small>'+esc(c.package_name||'No package')+' · '+price+'</small><span class="status">'+esc(c.status)+'</span><small>'+(a?'Agreement '+esc(a.agreement_number)+' · '+esc(a.status):'No agreement yet')+'</small></div></div><div class="actions">'+edit+pdf+statusAction+'</div></div>';
       }).join(''):'<div class="empty">No clients yet. Use Client Portal Actions to create a client invitation.</div>';
