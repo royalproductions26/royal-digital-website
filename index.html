@@ -2020,7 +2020,7 @@ a.btn:active, a.btn-outline:active, button.btn:active, button.btn-outline:active
         grid.innerHTML = visibleClients.map(function (client) {
           const name = escapeHTML(client.name);
           const logoURL = safeMediaURL(client.logo_url);
-          const initials = String(client.name).trim().split(/\\s+/).slice(0,2)
+          const initials = String(client.name).trim().split(/\s+/).slice(0,2)
             .map(function (part) { return part.charAt(0).toUpperCase(); }).join('');
 
           return `
