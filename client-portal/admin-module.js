@@ -107,7 +107,7 @@
       '<div class="rdp-section"><h3>03 · CONTENT PLAN DETAILS</h3><div class="rdp-grid">',
       '<div class="rdp-field full"><label>Video Content – Reel-wise Details</label><div class="rdp-note">Har reel ke liye alag title aur description bharo. PDF mein Reel 01, Reel 02… separate rows mein aayega.</div><div id="rdVideoItems"></div></div>',
       '<div class="rdp-field full"><label>Creative Posts – Post-wise Details</label><div class="rdp-note">Har creative post ke liye alag title aur description bharo. PDF mein Post 01, Post 02… separate rows mein aayega.</div><div id="rdPostItems"></div></div>',
-      '<div class="rdp-field full"><label>Campaign Objectives – Fixed for every plan</label><div id="rdObjectiveItems" class="rdp-fixed-objectives"><ol><li>Showcase hotel ambiance, food and facilities to attract more guests.</li><li>Create engaging and brand-focused content for better reach.</li><li>Build trust through real customer experiences and reviews.</li><li>Promote offers and events to increase footfall and bookings.</li></ol></div><div class="rdp-note">These four objectives are fixed from the supplied Hotel Town Palace content-plan reference and will appear on Page 1.</div></div>',
+      '<div class="rdp-field full"><label>Campaign Objectives – Editable defaults</label><div class="rdp-note">The four objectives below are pre-filled from your Hotel Town Palace reference. Edit the wording for each client category (restaurant, hospital, hotel, etc.).</div><div id="rdObjectiveItems"></div><button type="button" class="rdp-mini-button" id="rdAddObjective">+ Add Objective</button><div class="rdp-note">Up to 6 objectives. Remove any line that does not suit the client. The final text appears on Page 1.</div></div>',
       '<div class="rdp-field full"><label for="rdNotes">Additional Notes (optional)</label><textarea id="rdNotes" placeholder="Any extra inclusions, campaign notes or client-specific details..."></textarea></div>',
       '</div></div>',
       '<p class="rdp-note">The PDF follows the supplied manual layout: Page 1 Content Plan; Page 2 Terms & Conditions and acknowledgement. Existing signed agreements and the live website are not changed.</p>',
@@ -134,6 +134,11 @@
     document.getElementById('rdPreset').addEventListener('change',applyPackagePreset);
     document.getElementById('rdReels').addEventListener('change',()=>syncPlanRows('video',Number(document.getElementById('rdReels').value)));
     document.getElementById('rdPosts').addEventListener('change',()=>syncPlanRows('post',Number(document.getElementById('rdPosts').value)));
+    document.getElementById('rdAddObjective').addEventListener('click',()=>addObjectiveInput(''));
+    document.getElementById('rdObjectiveItems').addEventListener('click',e=>{
+      const remove=e.target.closest('[data-remove-objective]');
+      if(remove)remove.closest('.rdp-objective-row')?.remove();
+    });
     document.getElementById('rdInviteCancel').addEventListener('click',()=>hidePortalModal('rdPortalInviteModal'));
     document.getElementById('rdPortalInviteForm').addEventListener('submit',submitPortalInvite);
     document.getElementById('rdPortalInviteModal').addEventListener('click',e=>{if(e.target.id==='rdPortalInviteModal')hidePortalModal('rdPortalInviteModal');});
@@ -188,8 +193,28 @@
       return description?title+' | '+description:title;
     });
   }
+  function addObjectiveInput(value){
+    const host=document.getElementById('rdObjectiveItems');
+    if(!host)return;
+    const current=host.querySelectorAll('.rdp-objective-row').length;
+    if(current>=6){say('Maximum 6 campaign objectives allowed.',true);return;}
+    const n=current+1;
+    host.insertAdjacentHTML('beforeend',
+      '<div class="rdp-objective-row">'+
+        '<input class="rdp-objective-input" maxlength="220" value="'+esc(value||'')+'" placeholder="Objective '+n+' – enter client-specific objective" aria-label="Campaign objective '+n+'">'+
+        '<button type="button" class="rdp-remove-objective" data-remove-objective aria-label="Remove objective">×</button>'+
+      '</div>');
+  }
+  function setObjectives(items){
+    const host=document.getElementById('rdObjectiveItems');
+    if(!host)return;
+    host.innerHTML='';
+    const values=Array.isArray(items)&&items.length?items:FIXED_OBJECTIVES;
+    values.slice(0,6).forEach(item=>addObjectiveInput(String(item||'')));
+  }
   function collectObjectives(){
-    return [...FIXED_OBJECTIVES];
+    return Array.from(document.querySelectorAll('#rdObjectiveItems .rdp-objective-input'))
+      .map(input=>input.value.trim()).filter(Boolean).slice(0,6);
   }
   function populatePlanRows(kind,items,count){
     const rows=Array.isArray(items)?items:[];
@@ -216,7 +241,7 @@
     document.getElementById('rdBilling').value='monthly';document.getElementById('rdPackageLabel').value='Monthly Content Plan';
     document.getElementById('rdFee').value='';document.getElementById('rdNotes').value='';
     populatePlanRows('video',[],4);populatePlanRows('post',[],6);
-    document.getElementById('rdObjectiveItems').scrollTop=0;
+    setObjectives(FIXED_OBJECTIVES);
     document.getElementById('rdMonth').disabled=false;document.getElementById('rdYear').disabled=false;
     document.getElementById('rdEmail').readOnly=false;
     editingPortalRecord=null;
@@ -252,7 +277,7 @@
       document.getElementById('rdPackageLabel').value=plan.packageName||client.package_name||'Monthly Content Plan';
       populatePlanRows('video',plan.videoConcepts||[],Number(plan.reelsCount??4));
       populatePlanRows('post',plan.postConcepts||[],Number(plan.postsCount??6));
-      document.getElementById('rdObjectiveItems').scrollTop=0;
+        setObjectives(plan.objectives);
       document.getElementById('rdNotes').value=plan.notes||'';
       document.getElementById('rdMonth').disabled=billing!=='monthly';
       document.getElementById('rdYear').disabled=billing!=='monthly';
