@@ -51,7 +51,7 @@
               : '<small>Awaiting client activation</small>';
         const pdf=a&&a.status==='accepted'&&a.pdf_storage_path?'<button class="secondary" data-portal-pdf="'+esc(a.id)+'">Accepted PDF</button>':'';
         const branches=branchRecords.filter(x=>x.portal_client_id===c.id);
-        return '<div class="item"><div class="item-info"><div class="video-thumb">RD</div><div><strong>'+esc(c.business_name)+'</strong><small>'+esc(c.contact_name)+' · '+esc(c.email)+' · '+esc(c.phone)+'</small><small>'+esc(c.package_name||'No package')+' · '+price+'</small><span class="status">'+esc(c.status)+'</span><small>'+(branches.length?branches.length+' branch location(s)':'Single location / branches not added')+'</small><small>'+(a?'Agreement '+esc(a.agreement_number)+' · '+esc(a.status):'No agreement yet')+'</small></div></div><div class="actions">'+edit+pdf+statusAction+'</div></div>';
+        return '<div class="item"><div class="item-info"><div class="video-thumb">RD</div><div><strong>'+esc(c.business_name)+'</strong><small>'+esc(c.contact_name)+' · '+esc(c.email)+' · '+esc(c.phone)+'</small><small>'+esc(c.package_name||'No package')+' · '+price+'</small><span class="status">'+esc(c.status)+'</span><small>'+(branches.length?branches.length+' branch location(s)':'Single location / branches not added')+'</small><small>'+(a?'Agreement '+esc(a.agreement_number)+' · '+esc(a.status):'No agreement yet')+'</small></div></div><div class="actions"><button class="secondary" data-portal-branches="'+esc(c.id)+'">Manage Branches</button>'+edit+pdf+statusAction+'</div></div>';
       }).join(''):'<div class="empty">No clients yet. Use Client Portal Actions to create a client invitation.</div>';
       box.innerHTML=nav+rows; return;
     }
@@ -491,9 +491,56 @@
     input.click();
   }
   function actions() { setupPortalModals(); showPortalModal('rdPortalActionModal'); }
+  async function manageBranches(clientId){
+    await ensureAdmin();
+    const client=clientRecords.get(clientId);
+    if(!client)throw new Error('Client record not found.');
+    const {data:rows,error}=await db.from('client_branches').select('id,branch_name,address,phone,email,instagram_handle,status,display_order').eq('portal_client_id',clientId).order('display_order');
+    if(error)throw error;
+    const list=rows||[];
+    const action=prompt('Manage branches for '+client.business_name+'\\n\\n1. Add branch\\n2. Edit branch details\\n3. Pause / resume branch\\n4. Close branch\\n5. Delete branch\\n\\nEnter 1–5.','1');
+    if(action===null)return;
+    if(action==='1'){
+      const name=prompt('Branch name:');if(!name||!name.trim())return;
+      const address=prompt('Branch address:')||'';
+      const phone=prompt('Branch phone (optional):')||'';
+      const instagram=prompt('Branch Instagram (optional):')||'';
+      const result=await db.from('client_branches').insert({portal_client_id:clientId,branch_name:name.trim(),address:address.trim()||null,phone:phone.trim()||null,instagram_handle:instagram.trim()||null,display_order:list.length});
+      if(result.error)throw result.error;
+    }else if(['2','3','4','5'].includes(action)){
+      if(!list.length){say('No branches are registered for this client yet.',true);return;}
+      const choices=list.map((b,i)=>(i+1)+'. '+b.branch_name+' ('+b.status+')').join('\\n');
+      const selected=Number(prompt('Choose branch:\\n'+choices,'1'));
+      if(!Number.isInteger(selected)||selected<1||selected>list.length)return;
+      const branch=list[selected-1];
+      if(action==='2'){
+        const name=prompt('Branch name:',branch.branch_name);if(name===null||!name.trim())return;
+        const address=prompt('Address:',branch.address||'');if(address===null)return;
+        const phone=prompt('Phone:',branch.phone||'');if(phone===null)return;
+        const instagram=prompt('Instagram:',branch.instagram_handle||'');if(instagram===null)return;
+        const result=await db.from('client_branches').update({branch_name:name.trim(),address:address.trim()||null,phone:phone.trim()||null,instagram_handle:instagram.trim()||null,updated_at:new Date().toISOString()}).eq('id',branch.id);
+        if(result.error)throw result.error;
+      }else if(action==='3'){
+        const next=branch.status==='active'?'paused':'active';
+        const result=await db.from('client_branches').update({status:next,updated_at:new Date().toISOString()}).eq('id',branch.id);
+        if(result.error)throw result.error;
+      }else if(action==='4'){
+        if(!confirm('Close '+branch.branch_name+'? It will no longer appear in the client branch selector.'))return;
+        const result=await db.from('client_branches').update({status:'closed',updated_at:new Date().toISOString()}).eq('id',branch.id);
+        if(result.error)throw result.error;
+      }else if(action==='5'){
+        if(!confirm('Delete '+branch.branch_name+'? Branch-linked reports will become All Branches reports.'))return;
+        const result=await db.from('client_branches').delete().eq('id',branch.id);
+        if(result.error)throw result.error;
+      }
+    }else{say('Choose a valid action.',true);return;}
+    await load();say('Branch details updated for '+client.business_name+'.');
+  }
   box.addEventListener('click', async event => {
     const view=event.target.closest('[data-portal-view]');
     if(view){portalView=view.dataset.portalView;renderPortalView();return;}
+    const branchButton=event.target.closest('[data-portal-branches]');
+    if(branchButton){try{await manageBranches(branchButton.dataset.portalBranches);}catch(e){say(e.message,true);}return;}
     const statusButton=event.target.closest('[data-portal-status]');
     if(statusButton){
       try{await ensureAdmin();const {error}=await db.from('portal_clients').update({status:statusButton.dataset.portalStatus,updated_at:new Date().toISOString()}).eq('id',statusButton.dataset.clientId);if(error)throw error;say('Client status updated.');await load();}
