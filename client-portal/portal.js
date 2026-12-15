@@ -179,6 +179,7 @@
           '<p>'+htmlEscape(client.address||'Business Address')+'</p><p>'+htmlEscape(client.instagramHandle||'')+'</p></div>'+
         '</div>'+
         '<div class="rd-doc-title"><h1>Month Content Plan</h1><p>Monthly Content &amp; Creative Strategy</p></div>'+
+        ((plan.clientType==='multiple'&&(plan.childOutlets||[]).length)?'<div class="rd-child-outlets"><strong>CHILD OUTLETS COVERED UNDER THIS AGREEMENT</strong><ul>'+(plan.childOutlets||[]).map(name=>'<li>'+htmlEscape(name)+'</li>').join('')+'</ul></div>':'')+
         '<div class="rd-month-chip">▦ &nbsp;'+htmlEscape(monthLabel)+'</div>'+
         '<div class="rd-plan-tables">'+
           '<section class="rd-plan-table"><h2>▣ &nbsp; Video Content (Reels) — '+Number(plan.reelsCount||0)+'</h2><table><thead><tr><th>No.</th><th>Reel Concept</th></tr></thead><tbody>'+conceptRows(plan.videoConcepts,plan.reelsCount)+'</tbody></table></section>'+
