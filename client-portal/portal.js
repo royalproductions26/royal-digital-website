@@ -136,7 +136,7 @@
   function renderPlanPages(model,acceptance,wrapperClass){
     const client=model.client||{},plan=model.plan||{},terms=Array.isArray(model.terms)?model.terms:[];
     const branding=model.branding||{};
-    const logo=htmlEscape(location.origin+'/royal-horizontal.png');
+    const logo=htmlEscape(location.origin+'/royal-full-logo.png');
     const monthLabel=plan.monthLabel||plan.packageName||'Content Plan';
     const objectives=(plan.objectives||[]).length?(plan.objectives||[]).slice(0,6):['Content will be planned in consultation with the Client.'];
     const objectiveHtml=objectives.map(x=>'<li>'+htmlEscape(x)+'</li>').join('');
