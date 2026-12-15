@@ -37,7 +37,36 @@ Deno.serve(async req=>{
   :{status:'declined',declined_at:now,acceptance_name:name,acceptance_phone:phone,updated_at:now};
  const {data:updated,error:updateError}=await admin.from('client_agreements').update(changes).eq('id',agreement.id).in('status',['invited','viewed']).select('id').maybeSingle();
  if(updateError||!updated){if(storagePath)await admin.storage.from('client-private-documents').remove([storagePath]);return json({error:updateError?.message||'This agreement has already received a response.'},409);}
- if(decision==='accepted')await admin.from('portal_clients').update({status:'active',updated_at:now}).eq('id',account.portal_client_id);
- await admin.from('client_agreement_events').insert({agreement_id:agreement.id,event_type:decision,actor_user_id:user.id,event_details:{acceptance_name:name,acceptance_phone:phone,agreement_number:agreement.agreement_number,saved_pdf:Boolean(storagePath)}});
- return json({success:true,status:decision,pdf_storage_path:storagePath});
+ let publicClientId:number|null=null;
+ if(decision==='accepted'){
+   const {error:activationError}=await admin.from('portal_clients')
+     .update({status:'active',updated_at:now}).eq('id',account.portal_client_id);
+   if(activationError){
+     await admin.from('client_agreements').update({
+       status:'invited',accepted_at:null,accepted_by_user_id:null,
+       acceptance_name:null,acceptance_phone:null,pdf_storage_path:null,updated_at:new Date().toISOString()
+     }).eq('id',agreement.id).eq('status','accepted');
+     if(storagePath)await admin.storage.from('client-private-documents').remove([storagePath]);
+     return json({error:'Agreement acceptance could not be completed because the client could not be added to the website Clients section. Please retry.'},500);
+   }
+   const {data:linkedClient,error:linkError}=await admin.from('portal_clients')
+     .select('public_client_id').eq('id',account.portal_client_id).maybeSingle();
+   if(linkError||!linkedClient?.public_client_id){
+     await admin.from('client_agreements').update({
+       status:'invited',accepted_at:null,accepted_by_user_id:null,
+       acceptance_name:null,acceptance_phone:null,pdf_storage_path:null,updated_at:new Date().toISOString()
+     }).eq('id',agreement.id).eq('status','accepted');
+     if(storagePath)await admin.storage.from('client-private-documents').remove([storagePath]);
+     return json({error:'Client listing could not be confirmed. The agreement was not finalised; please retry or contact Royal Digital.'},500);
+   }
+   publicClientId=linkedClient.public_client_id;
+ }
+ await admin.from('client_agreement_events').insert({
+   agreement_id:agreement.id,event_type:decision,actor_user_id:user.id,
+   event_details:{acceptance_name:name,acceptance_phone:phone,agreement_number:agreement.agreement_number,
+     saved_pdf:Boolean(storagePath),public_client_id:publicClientId}
+ });
+ return json({success:true,status:decision,pdf_storage_path:storagePath,
+   client_added_to_website:decision==='accepted'&&Boolean(publicClientId),
+   public_client_id:publicClientId});
 });
