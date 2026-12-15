@@ -206,46 +206,132 @@
       '</section>';
     return '<div class="'+htmlEscape(wrapperClass||'rd-doc-preview-root')+'">'+pageOne+pageTwo+'</div>';
   }
-  function createVectorAgreementPdf(model,agreement,name,phone){
+  async function imageAsJpeg(path){
+    try{
+      const img=new Image();img.src=location.origin+'/'+path;
+      await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=reject;});
+      const canvas=document.createElement('canvas');canvas.width=img.naturalWidth||1200;canvas.height=img.naturalHeight||400;
+      const ctx=canvas.getContext('2d');ctx.fillStyle='#ffffff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(img,0,0,canvas.width,canvas.height);
+      return canvas.toDataURL('image/jpeg',.86);
+    }catch(_){return null;}
+  }
+  async function createVectorAgreementPdf(model,agreement,name,phone){
     const JsPdf=window.jspdf?.jsPDF;
-    if(!JsPdf)throw new Error('PDF fallback library did not load. Refresh and retry.');
-    const pdf=new JsPdf({unit:'mm',format:'a4',orientation:'portrait'});
-    const pageW=210, left=16, right=194, usable=178;
-    let y=18;
-    const text=(value,size=9,bold=false,color=[35,35,35])=>{
+    if(!JsPdf)throw new Error('PDF generator did not load. Refresh and try again.');
+    const pdf=new JsPdf({unit:'mm',format:'a4',orientation:'portrait',compress:true});
+    const W=210,H=297,L=12,R=198,CW=186,gold=[220,174,54],dark=[19,19,19],muted=[95,95,95];
+    const client=model.client||{},plan=model.plan||{},branding=model.branding||{},terms=Array.isArray(model.terms)?model.terms:[];
+    const headerLogo=await imageAsJpeg('royal-full-logo.png');
+    const footerLogo=await imageAsJpeg('royal-horizontal.png');
+    const line=(x1,y1,x2,y2,color=[215,215,215],width=.25)=>{pdf.setDrawColor(...color);pdf.setLineWidth(width);pdf.line(x1,y1,x2,y2);};
+    const txt=(s,x,y,size=8,bold=false,color=dark,align)=>{pdf.setFont('helvetica',bold?'bold':'normal');pdf.setFontSize(size);pdf.setTextColor(...color);pdf.text(String(s??''),x,y,align?{align}:undefined);};
+    const wrap=(s,x,y,max,size=8,bold=false,color=dark,leading=1.18)=>{
       pdf.setFont('helvetica',bold?'bold':'normal');pdf.setFontSize(size);pdf.setTextColor(...color);
-      const lines=pdf.splitTextToSize(String(value??''),usable);
-      for(const line of lines){if(y>278){pdf.addPage();y=18;}pdf.text(line,left,y);y+=size*.48+1.8;}
+      const lines=pdf.splitTextToSize(String(s??''),max);lines.forEach((v,i)=>txt(v,x,y+i*size*.3528*leading,size,bold,color));return y+lines.length*size*.3528*leading;
     };
-    const rule=()=>{pdf.setDrawColor(205,165,75);pdf.setLineWidth(.5);pdf.line(left,y,right,y);y+=5;};
-    const heading=value=>{y+=2;text(value,13,true,[120,87,20]);y+=1;};
-    const client=model.client||{},plan=model.plan||{},branding=model.branding||{};
-    pdf.setFillColor(18,18,18);pdf.rect(0,0,pageW,9,'F');
-    pdf.setTextColor(240,210,142);pdf.setFont('helvetica','bold');pdf.setFontSize(9);pdf.text('ROYAL DIGITAL  |  CREATIVE STUDIO · VIJAYAPURA',left,6.2);
-    y=19;text('MONTHLY CONTENT PLAN & SERVICE AGREEMENT',16,true,[20,20,20]);rule();
-    text('Agreement: '+(agreement.agreement_number||model.agreementNumber||''),9,true);
-    text('Client: '+(client.businessName||'Client'));text('Contact: '+(client.contactName||name||'')+'  |  Mobile: '+(phone||client.phone||''));text('Address: '+(client.address||''));
-    heading('PLAN DETAILS');text((plan.monthLabel||plan.packageName||'Monthly Plan')+'  |  Fee: INR '+Number(plan.fee||0).toLocaleString('en-IN'),11,true);
-    text('Deliverables: '+Number(plan.reelsCount||0)+' Reels and '+Number(plan.postsCount||0)+' Creative Posts');
-    heading('VIDEO CONTENT (REELS)');
-    (plan.videoConcepts||[]).slice(0,15).forEach((v,i)=>text((i+1)+'. '+String(v).replace('|',' — ')));
-    heading('CREATIVE POSTS');
-    (plan.postConcepts||[]).slice(0,15).forEach((v,i)=>text((i+1)+'. '+String(v).replace('|',' — ')));
-    heading('OBJECTIVES');(plan.objectives||[]).forEach((v,i)=>text((i+1)+'. '+v));
-    if(plan.notes) {heading('ADDITIONAL NOTES');text(plan.notes);}
-    y+=3;rule();text('Prepared by '+(branding.agencyName||'Royal Digital')+', '+(branding.location||'Vijayapura'),8,true);
-    pdf.addPage();y=18;
-    pdf.setFillColor(18,18,18);pdf.rect(0,0,pageW,9,'F');
-    pdf.setTextColor(240,210,142);pdf.setFont('helvetica','bold');pdf.setFontSize(9);pdf.text('ROYAL DIGITAL  |  TERMS & CONDITIONS',left,6.2);
-    y=19;text('TERMS & CONDITIONS',16,true,[20,20,20]);rule();
-    (model.terms||[]).forEach((term,i)=>{text(String(i+1).padStart(2,'0')+'. '+term,9);y+=1;});
-    heading('CLIENT ACKNOWLEDGEMENT & SIGNATURES');
-    text('By accepting this agreement through the Royal Digital Client Portal, the Client confirms acceptance of the services, plan fee and Terms & Conditions set out in this agreement.');
-    y+=3;text('FOR THE CLIENT',10,true);text('Name: '+(name||client.contactName||''));text('Mobile: '+(phone||client.phone||''));text('Digital Acceptance: Accepted via Client Portal');text('Acceptance date: '+new Date().toLocaleString('en-IN',{timeZone:'Asia/Kolkata'}));
-    y+=4;text('FOR ROYAL DIGITAL',10,true);text('Name: Royal Digital, Vijayapura');text('Signature: ______________________________');text('Date: ___________________________________');
-    y+=4;text('This document records portal-based electronic acceptance. It is not Aadhaar eSign or a third-party provider-verified digital signature.',8,false,[90,90,90]);
-    y+=5;rule();text((branding.agencyName||'Royal Digital')+'  |  '+(branding.phoneNumbers||[]).join(' / ')+'  |  '+(branding.instagram||'@royal_digital_26')+'  |  '+(branding.website||'royaldigitalindia.com'),8,true);
-    return pdf.output('datauristring');
+    const rounded=(x,y,w,h,fill,rad=2)=>{pdf.setFillColor(...fill);pdf.roundedRect(x,y,w,h,rad,rad,'F');};
+    const icon=(kind,x,y)=>{
+      pdf.setDrawColor(...gold);pdf.setLineWidth(.8);
+      if(kind==='video'){pdf.roundedRect(x,y-3.1,5.7,4.4,.7,.7,'S');pdf.line(x+5.8,y-2.1,x+8.2,y-3.4);pdf.line(x+5.8,y-.2,x+8.2,y+1.2);pdf.line(x+8.2,y-3.4,x+8.2,y+1.2);}
+      else if(kind==='photo'){pdf.rect(x,y-3.1,7.8,5.3,'S');pdf.circle(x+3.9,y-.5,1.5,'S');pdf.circle(x+6.2,y-2.1,.45,'S');}
+      else if(kind==='calendar'){pdf.roundedRect(x,y-3.5,7.2,6,.7,.7,'S');pdf.line(x,y-1.7,x+7.2,y-1.7);pdf.line(x+1.8,y-4.2,x+1.8,y-2.8);pdf.line(x+5.4,y-4.2,x+5.4,y-2.8);}
+      else if(kind==='target'){pdf.circle(x+3.5,y-.3,3.1,'S');pdf.circle(x+3.5,y-.3,1.6,'S');pdf.line(x+3.5,y-.3,x+7.3,y-4.1);}
+    };
+    const sectionTitle=(label,kind,x,y,w)=>{
+      rounded(x,y-5,w,10,dark,2);icon(kind,x+4,y);txt(label,x+15,y+1.1,10,true,[255,255,255]);
+    };
+    const addHeader=(pageTitle)=>{
+      pdf.setFillColor(...dark);pdf.rect(0,0,W,2.5,'F');
+      if(headerLogo)pdf.addImage(headerLogo,'JPEG',L,7,54,18);
+      else txt('ROYAL DIGITAL',L,16,16,true,gold);
+      line(72,8,72,27,gold,.55);
+      txt('CLIENT',83,10,7,true,muted);
+      txt(client.businessName||'Client Name',83,18,15,true,[45,27,17]);
+      txt(client.address||'Business Address',83,23,8,true);
+      txt(client.instagramHandle||'',83,27,8,false,muted);
+      txt(pageTitle,W-L,34,8,true,gold,'right');
+      line(L,37,R,37,gold,.45);
+    };
+    const addFooter=(pageNo)=>{
+      line(L,282,R,282,[205,205,205],.3);
+      if(footerLogo)pdf.addImage(footerLogo,'JPEG',L,285,47,9);
+      txt((branding.agencyName||'Royal Digital')+' · '+(branding.location||'Vijayapura'),W-L,289,7,true,muted,'right');
+      txt((branding.phoneNumbers||[]).join('  |  ')+'  '+(branding.instagram||'@royal_digital_26')+'  '+(branding.website||'royaldigitalindia.com'),W-L,293,6.2,false,muted,'right');
+      txt(String(pageNo),W-L,278,6,false,muted,'right');
+    };
+    // PAGE 1 — visual monthly content plan
+    addHeader('MONTHLY CONTENT & CREATIVE STRATEGY');
+    txt('Month Content Plan',W/2,49,23,true,dark,'center');
+    line(30,53,72,53,gold,.8);line(138,53,180,53,gold,.8);
+    sectionTitle((plan.monthLabel||plan.packageName||'Monthly Plan')+'  ·  CONTENT CALENDAR','calendar',L,64,CW);
+    const gap=4,col=(CW-gap)/2,x1=L,x2=L+col+gap,top=73;
+    sectionTitle('Video Content (Reels) — '+Number(plan.reelsCount||0),'video',x1,top,col);
+    sectionTitle('Creative Posts — '+Number(plan.postsCount||0),'photo',x2,top,col);
+    const drawRows=(items,count,x,y,w)=>{
+      const n=Math.max(0,Math.min(15,Number(count)||0));let cy=y;
+      pdf.setFillColor(250,242,218);pdf.rect(x,cy,w,7,'F');
+      txt('NO.',x+5,cy+4.8,7,true,dark);txt('CONTENT CONCEPT',x+17,cy+4.8,7,true,dark);cy+=7;
+      for(let i=0;i<n;i++){
+        const raw=String((items||[])[i]||'To be finalised with the Client'),parts=raw.split('|'),title=(parts.shift()||'Content Concept').trim(),detail=parts.join('|').trim();
+        const titleLines=pdf.splitTextToSize(title,w-22),detailLines=detail?pdf.splitTextToSize(detail,w-22):[];
+        const h=Math.max(13,4+titleLines.length*3.5+detailLines.length*3.1);
+        if(i%2===1){pdf.setFillColor(247,247,247);pdf.rect(x,cy,w,h,'F');}
+        line(x,cy+h,x+w,cy+h,[225,225,225],.22);
+        txt(String(i+1).padStart(2,'0'),x+5,cy+6,8,true,dark);
+        titleLines.forEach((v,j)=>txt(v,x+17,cy+5+j*3.5,7.7,true,dark));
+        detailLines.forEach((v,j)=>txt(v,x+17,cy+8+titleLines.length*3.5+j*3.1,6.6,false,muted));
+        cy+=h;
+      }
+      if(!n){txt('Not included in this plan',x+17,cy+6,7,false,muted);cy+=13;}
+      pdf.setDrawColor(215,215,215);pdf.roundedRect(x, y, w, cy-y, 1.5,1.5,'S');
+      return cy;
+    };
+    const y1=drawRows(plan.videoConcepts,plan.reelsCount,x1,top+5,col);
+    const y2=drawRows(plan.postConcepts,plan.postsCount,x2,top+5,col);
+    let y=Math.max(y1,y2)+8;
+    sectionTitle('Objectives','target',L,y,CW);y+=8;
+    const objectives=(plan.objectives||[]).slice(0,6);
+    for(let i=0;i<objectives.length;i++){
+      pdf.setFillColor(...gold);pdf.circle(L+3,y-1.1,1.25,'F');
+      y=wrap(objectives[i],L+8,y, CW-12,7.2,false,dark,1.15)+1.4;
+    }
+    if(plan.notes){y+=1;txt('Additional Notes:',L,y,7.5,true);y=wrap(plan.notes,L+27,y,CW-27,7,false,dark)+2;}
+    y+=2;
+    rounded(L,y,CW,13,dark,2);
+    icon('target',L+4,y+6.4);txt('TOTAL DELIVERABLES',L+17,y+7.4,9,true,[255,255,255]);
+    txt(String(Number(plan.reelsCount||0)),L+112,y+8.4,17,true,gold,'center');txt('REELS',L+121,y+7.4,7.5,false,[255,255,255]);
+    txt(String(Number(plan.postsCount||0)),L+151,y+8.4,17,true,gold,'center');txt('POSTS',L+160,y+7.4,7.5,false,[255,255,255]);
+    y+=18;rounded(L,y,CW,19,[255,246,220],2);
+    txt(plan.billingFrequency==='monthly'?'MONTH FEE':'PLAN FEE',L+6,y+7,8,true,[74,47,22]);
+    txt('INR '+Number(plan.fee||0).toLocaleString('en-IN'),L+6,y+15,15,true,[65,35,18]);
+    line(92,y+3,92,y+16,gold,.6);icon('calendar',103,y+10);
+    txt('APPLICABLE FOR',115,y+7,7,false,muted);txt(plan.monthLabel||plan.packageName||'Selected period',115,y+14,10,true,dark);
+    addFooter(1);
+    // PAGE 2 — agreement terms and acceptance record
+    pdf.addPage();addHeader('AGREEMENT TERMS & ACCEPTANCE');
+    txt('TERMS & CONDITIONS',W/2,49,17,true,dark,'center');line(66,53,144,53,gold,.7);
+    y=62;
+    for(let i=0;i<terms.length;i++){
+      const before=y;y=wrap(String(i+1).padStart(2,'0')+'. '+terms[i],L+1,y,CW-2,7.4,false,dark,1.17);
+      y+=2.1;if(y>238&&i<terms.length-1){addFooter(2);pdf.addPage();addHeader('AGREEMENT TERMS & ACCEPTANCE');y=48;}
+      if(y<=238)line(L,before+1.2,R,before+1.2,[238,238,238],.18);
+    }
+    y=Math.max(y+5,terms.length?y+4:66);
+    if(y>244){addFooter(2);pdf.addPage();addHeader('CLIENT ACCEPTANCE');y=48;}
+    sectionTitle('Client Acknowledgement & Signatures','target',L,y,CW);y+=10;
+    y=wrap('By accepting this agreement through the Royal Digital Client Portal, the Client confirms acceptance of the services, plan fee and Terms & Conditions set out in this agreement.',L,y,CW,7.5,false,dark)+5;
+    const cardW=(CW-5)/2;
+    rounded(L,y,cardW,34,[247,247,247],2);rounded(L+cardW+5,y,cardW,34,[247,247,247],2);
+    txt('FOR THE CLIENT',L+4,y+6,8,true,dark);txt('Name: '+(name||client.contactName||''),L+4,y+13,7,false,dark);
+    txt('Mobile: '+(phone||client.phone||''),L+4,y+19,7,false,dark);txt('Digital Acceptance: Accepted',L+4,y+25,6.4,true,[117,87,22]);
+    txt('FOR ROYAL DIGITAL',L+cardW+9,y+6,8,true,dark);txt('Name: Royal Digital, Vijayapura',L+cardW+9,y+13,7,false,dark);
+    txt('Signature: __________________',L+cardW+9,y+19,7,false,dark);txt('Date: ______________________',L+cardW+9,y+25,7,false,dark);
+    y+=40;wrap('This document records portal-based electronic acceptance. It is not Aadhaar eSign or a third-party provider-verified digital signature.',L,y,CW,6.5,false,muted);
+    addFooter(pdf.internal.getNumberOfPages());
+    const data=pdf.output('datauristring');
+    const b64=data.split(',')[1]||'';
+    if(!b64||b64.length<1500)throw new Error('PDF could not be generated. Please retry.');
+    return data;
   }
   async function createAgreementPdf(agreement,name,phone){
     const model=parsePlanSnapshot(agreement.agreement_html_snapshot);
