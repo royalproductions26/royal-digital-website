@@ -7,7 +7,6 @@
   const title = document.getElementById('sectionTitle');
   const message = document.getElementById('message');
   const addButton = document.querySelector('.toolbar button[onclick="addItem()"]');
-  setupPortalModals();
   if (!tabs || !box || !title || !addButton) return;
   const tab = document.createElement('button');
   tab.type = 'button'; tab.dataset.table = 'portal'; tab.textContent = 'Client Portal'; tabs.appendChild(tab);
@@ -221,6 +220,7 @@
     finally{btn.disabled=false;btn.textContent='Create Invitation';}
   }
 
+  setupPortalModals();
   async function createTemplate() {
     await ensureAdmin();
     const current = await db.from('client_agreement_templates').select('template_name,version').eq('is_active',true).order('version',{ascending:false}).limit(1).maybeSingle();
