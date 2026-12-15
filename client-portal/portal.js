@@ -206,6 +206,47 @@
       '</section>';
     return '<div class="'+htmlEscape(wrapperClass||'rd-doc-preview-root')+'">'+pageOne+pageTwo+'</div>';
   }
+  function createVectorAgreementPdf(model,agreement,name,phone){
+    const JsPdf=window.jspdf?.jsPDF;
+    if(!JsPdf)throw new Error('PDF fallback library did not load. Refresh and retry.');
+    const pdf=new JsPdf({unit:'mm',format:'a4',orientation:'portrait'});
+    const pageW=210, left=16, right=194, usable=178;
+    let y=18;
+    const text=(value,size=9,bold=false,color=[35,35,35])=>{
+      pdf.setFont('helvetica',bold?'bold':'normal');pdf.setFontSize(size);pdf.setTextColor(...color);
+      const lines=pdf.splitTextToSize(String(value??''),usable);
+      for(const line of lines){if(y>278){pdf.addPage();y=18;}pdf.text(line,left,y);y+=size*.48+1.8;}
+    };
+    const rule=()=>{pdf.setDrawColor(205,165,75);pdf.setLineWidth(.5);pdf.line(left,y,right,y);y+=5;};
+    const heading=value=>{y+=2;text(value,13,true,[120,87,20]);y+=1;};
+    const client=model.client||{},plan=model.plan||{},branding=model.branding||{};
+    pdf.setFillColor(18,18,18);pdf.rect(0,0,pageW,9,'F');
+    pdf.setTextColor(240,210,142);pdf.setFont('helvetica','bold');pdf.setFontSize(9);pdf.text('ROYAL DIGITAL  |  CREATIVE STUDIO · VIJAYAPURA',left,6.2);
+    y=19;text('MONTHLY CONTENT PLAN & SERVICE AGREEMENT',16,true,[20,20,20]);rule();
+    text('Agreement: '+(agreement.agreement_number||model.agreementNumber||''),9,true);
+    text('Client: '+(client.businessName||'Client'));text('Contact: '+(client.contactName||name||'')+'  |  Mobile: '+(phone||client.phone||''));text('Address: '+(client.address||''));
+    heading('PLAN DETAILS');text((plan.monthLabel||plan.packageName||'Monthly Plan')+'  |  Fee: INR '+Number(plan.fee||0).toLocaleString('en-IN'),11,true);
+    text('Deliverables: '+Number(plan.reelsCount||0)+' Reels and '+Number(plan.postsCount||0)+' Creative Posts');
+    heading('VIDEO CONTENT (REELS)');
+    (plan.videoConcepts||[]).slice(0,15).forEach((v,i)=>text((i+1)+'. '+String(v).replace('|',' — ')));
+    heading('CREATIVE POSTS');
+    (plan.postConcepts||[]).slice(0,15).forEach((v,i)=>text((i+1)+'. '+String(v).replace('|',' — ')));
+    heading('OBJECTIVES');(plan.objectives||[]).forEach((v,i)=>text((i+1)+'. '+v));
+    if(plan.notes) {heading('ADDITIONAL NOTES');text(plan.notes);}
+    y+=3;rule();text('Prepared by '+(branding.agencyName||'Royal Digital')+', '+(branding.location||'Vijayapura'),8,true);
+    pdf.addPage();y=18;
+    pdf.setFillColor(18,18,18);pdf.rect(0,0,pageW,9,'F');
+    pdf.setTextColor(240,210,142);pdf.setFont('helvetica','bold');pdf.setFontSize(9);pdf.text('ROYAL DIGITAL  |  TERMS & CONDITIONS',left,6.2);
+    y=19;text('TERMS & CONDITIONS',16,true,[20,20,20]);rule();
+    (model.terms||[]).forEach((term,i)=>{text(String(i+1).padStart(2,'0')+'. '+term,9);y+=1;});
+    heading('CLIENT ACKNOWLEDGEMENT & SIGNATURES');
+    text('By accepting this agreement through the Royal Digital Client Portal, the Client confirms acceptance of the services, plan fee and Terms & Conditions set out in this agreement.');
+    y+=3;text('FOR THE CLIENT',10,true);text('Name: '+(name||client.contactName||''));text('Mobile: '+(phone||client.phone||''));text('Digital Acceptance: Accepted via Client Portal');text('Acceptance date: '+new Date().toLocaleString('en-IN',{timeZone:'Asia/Kolkata'}));
+    y+=4;text('FOR ROYAL DIGITAL',10,true);text('Name: Royal Digital, Vijayapura');text('Signature: ______________________________');text('Date: ___________________________________');
+    y+=4;text('This document records portal-based electronic acceptance. It is not Aadhaar eSign or a third-party provider-verified digital signature.',8,false,[90,90,90]);
+    y+=5;rule();text((branding.agencyName||'Royal Digital')+'  |  '+(branding.phoneNumbers||[]).join(' / ')+'  |  '+(branding.instagram||'@royal_digital_26')+'  |  '+(branding.website||'royaldigitalindia.com'),8,true);
+    return pdf.output('datauristring');
+  }
   async function createAgreementPdf(agreement,name,phone){
     const model=parsePlanSnapshot(agreement.agreement_html_snapshot);
     const doc=document.createElement('div');
@@ -242,9 +283,16 @@
         jsPDF:{unit:'mm',format:'a4',orientation:'portrait'}
       };
       const dataUri=await window.html2pdf().set(options).from(doc).outputPdf('datauristring');
-      const encoded=String(dataUri||'').split(',')[1]||'';
-      if(!encoded||encoded.length<16000)throw new Error('PDF rendering returned an unusually small file. No PDF was saved. Please retry; if it continues, contact Royal Digital.');
-      return dataUri;
+      let finalDataUri=dataUri;
+      let encoded=String(finalDataUri||'').split(',')[1]||'';
+      // If html2canvas returns a blank/near-empty document, build a text-based
+      // two-page PDF with jsPDF instead of saving a blank file.
+      if(model&&(!encoded||encoded.length<16000)){
+        finalDataUri=createVectorAgreementPdf(model,agreement,name,phone);
+        encoded=String(finalDataUri||'').split(',')[1]||'';
+      }
+      if(!encoded||encoded.length<1500)throw new Error('PDF could not be generated. No changes were saved. Please retry or contact Royal Digital.');
+      return finalDataUri;
     }finally{doc.remove();}
   }
   function renderAgreements() {
