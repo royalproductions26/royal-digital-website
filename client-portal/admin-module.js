@@ -50,7 +50,8 @@
               ? '<button class="secondary" data-portal-status="active" data-client-id="'+esc(c.id)+'">Reopen</button>'
               : '<small>Awaiting client activation</small>';
         const pdf=a&&a.status==='accepted'&&a.pdf_storage_path?'<button class="secondary" data-portal-pdf="'+esc(a.id)+'">Accepted PDF</button>':'';
-        const branches=branchRecords.filter(x=>x.portal_client_id===c.id);\n        const mappedFrom=branches.filter(x=>x.source_client_id).length;
+        const branches=branchRecords.filter(x=>x.portal_client_id===c.id);
+        const mappedFrom=branches.filter(x=>x.source_client_id).length;
         return '<div class="item"><div class="item-info"><div class="video-thumb">RD</div><div><strong>'+esc(c.business_name)+'</strong><small>'+esc(c.contact_name)+' · '+esc(c.email)+' · '+esc(c.phone)+'</small><small>'+esc(c.package_name||'No package')+' · '+price+'</small><span class="status">'+esc(c.status)+'</span><small>'+(branches.length?branches.length+' child panel(s) / location(s)':'Single location / branches not added')+(mappedFrom?' · '+mappedFrom+' mapped existing client(s)':'')+'</small><small>'+(a?'Agreement '+esc(a.agreement_number)+' · '+esc(a.status):'No agreement yet')+'</small></div></div><div class="actions"><button class="secondary" data-portal-branches="'+esc(c.id)+'">Manage / Map Child Clients</button>'+edit+pdf+statusAction+'</div></div>';
       }).join(''):'<div class="empty">No clients yet. Use Client Portal Actions to create a client invitation.</div>';
       box.innerHTML=nav+rows; return;
@@ -510,8 +511,8 @@
     }else if(action==='6'){
       const candidates=Array.from(clientRecords.values()).filter(x=>x.id!==clientId&&!branchRecords.some(b=>b.source_client_id===x.id));
       if(!candidates.length){say('No unmapped client records available. Create the child client first, then map it here.',true);return;}
-      const options=candidates.map((x,i)=>(i+1)+'. '+x.business_name+' · '+(x.email||'No email')).join('\\n');
-      const selected=Number(prompt('Select the existing client to map under '+client.business_name+':\\n'+options,'1'));
+      const options=candidates.map((x,i)=>(i+1)+'. '+x.business_name+' · '+(x.email||'No email')).join('\n');
+      const selected=Number(prompt('Select the existing client to map under '+client.business_name+':\n'+options,'1'));
       if(!Number.isInteger(selected)||selected<1||selected>candidates.length)return;
       const child=candidates[selected-1];
       const duplicate=list.some(b=>b.source_client_id===child.id);
