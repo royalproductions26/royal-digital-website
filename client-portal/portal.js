@@ -335,6 +335,9 @@
   }
   async function createAgreementPdf(agreement,name,phone){
     const model=parsePlanSnapshot(agreement.agreement_html_snapshot);
+    // Structured content plans use the direct jsPDF layout. Do not run them
+    // through html2canvas: mobile browsers were returning near-empty captures.
+    if(model)return await createVectorAgreementPdf(model,agreement,name,phone);
     const doc=document.createElement('div');
     if(model){
       doc.className='rd-pdf-root';
@@ -408,7 +411,7 @@
     if(rebuild){
       const a=state.agreements.find(x=>x.id===rebuild.dataset.regenerateAgreement);
       if(!a||a.status!=='accepted')return;
-      if(!window.html2pdf)return msg('dashboardMessage','PDF generator did not load. Refresh and try again.',true);
+      if(!window.jspdf?.jsPDF&&!window.html2pdf)return msg('dashboardMessage','PDF generator did not load. Refresh and try again.',true);
       rebuild.disabled=true;msg('dashboardMessage','Rebuilding your accepted agreement PDF…',false);
       try{
         const dataUri=await createAgreementPdf(a,a.acceptance_name||a.client_name_snapshot||'',a.acceptance_phone||a.client_phone_snapshot||'');
@@ -438,7 +441,7 @@
   $('acceptForm').addEventListener('submit',async event=>{
     event.preventDefault();
     if(!state.activeAgreement||!$('acceptConsent').checked)return;
-    if(!window.html2pdf)return msg('acceptMessage','PDF generator did not load. Refresh and try again.',true);
+    if(!window.jspdf?.jsPDF&&!window.html2pdf)return msg('acceptMessage','PDF generator did not load. Refresh and try again.',true);
     const name=$('acceptName').value.trim(),phone=$('acceptPhone').value.trim();
     if(!name||!phone)return msg('acceptMessage','Enter your full name and mobile number.',true);
     $('acceptBtn').disabled=true; msg('acceptMessage','Preparing accepted agreement…',false);
