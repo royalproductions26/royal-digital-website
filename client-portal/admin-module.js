@@ -140,6 +140,7 @@
       '<div class="rdp-overlay" id="rdPortalInviteModal"><form class="rdp-modal" id="rdPortalInviteForm">',
       '<h2>Create Client & Agreement</h2><p class="rdp-hint">Create a client invitation with a designed, two-page Royal Digital content plan and terms & conditions PDF. During testing, the invitation uses this preview environment.</p>',
       '<div class="rdp-section"><h3>01 · CLIENT DETAILS</h3><div class="rdp-grid">',
+      '<div class="rdp-field full"><label for="rdClientType">Client Type *</label><select id="rdClientType"><option value="single">Single</option><option value="multiple">Multiple (Parent + Child Outlets)</option></select><div class="rdp-note">Multiple lets you list outlets covered by this parent agreement. You can map them later from Our Clients.</div></div>',
       '<div class="rdp-field"><label for="rdBusiness">Business / Client Name *</label><input id="rdBusiness" required maxlength="120" placeholder="e.g. Hotel Town Palace"></div>',
       '<div class="rdp-field"><label for="rdContact">Contact Person *</label><input id="rdContact" required maxlength="100" placeholder="Full name"></div>',
       '<div class="rdp-field"><label for="rdEmail">Client Email *</label><input id="rdEmail" type="email" required maxlength="180" placeholder="client@gmail.com"></div>',
@@ -147,7 +148,8 @@
       '<div class="rdp-field full"><label for="rdAddress">Business Address</label><input id="rdAddress" maxlength="300" placeholder="Full business address"></div>',
       '<div class="rdp-field full"><label for="rdInstagram">Instagram Handle</label><input id="rdInstagram" maxlength="100" placeholder="@business_handle"></div>',
       '</div></div>',
-      '<div class="rdp-section"><h3>BRANCHES & OUTLETS (OPTIONAL)</h3><div class="rdp-field full"><label for="rdBranches">Add one branch per line</label><textarea id="rdBranches" placeholder="Solapur Road | Full address | Phone | @instagram&#10;Station Road | Full address | Phone | @instagram"></textarea><div class="rdp-note">Format: Branch Name | Address | Phone | Instagram. Keep blank for a single-location client. One login will cover every branch entered here.</div></div></div>',
+      '<div class="rdp-section" id="rdChildOutletsSection" style="display:none"><h3>CHILD OUTLETS COVERED BY THIS AGREEMENT</h3><div class="rdp-field full"><label for="rdChildOutlets">Child outlet names (one per line) *</label><textarea id="rdChildOutlets" placeholder="Anna Idli&#10;Anna Idli Express&#10;Oviya Cafe&#10;Cake Walk"></textarea><div class="rdp-note">These outlet names will appear in the agreement. Later map them under this parent from Our Clients. No separate agreement or login is created.</div></div></div>',
+      '<div class="rdp-section"><h3>BRANCH DETAILS (OPTIONAL)</h3><div class="rdp-field full"><label for="rdBranches">Optional branch details (one per line)</label><textarea id="rdBranches" placeholder="Solapur Road | Full address | Phone | @instagram&#10;Station Road | Full address | Phone | @instagram"></textarea><div class="rdp-note">Format: Branch Name | Address | Phone | Instagram. Use only if you want branch panels created immediately; otherwise map later from Our Clients.</div></div></div>',
       '<div class="rdp-section"><h3>02 · PLAN & PACKAGE</h3><div class="rdp-grid">',
       '<div class="rdp-field full"><label for="rdPreset">Package Preset</label><select id="rdPreset"><option value="custom">Custom Monthly Content Plan</option></select><div class="rdp-note">Selecting a saved package auto-fills reels, creative posts and fee. You can still adjust the values below for a client-specific plan.</div></div>',
       '<div class="rdp-field"><label for="rdBilling">Billing Cycle *</label><select id="rdBilling"><option value="monthly">Monthly</option><option value="one_time">One-Time</option><option value="custom">Custom</option></select></div>',
@@ -174,6 +176,9 @@
       '</div></section></div>'
     ].join('');
     document.body.insertAdjacentHTML('beforeend',markup);
+    document.getElementById('rdClientType').addEventListener('change',event=>{
+      document.getElementById('rdChildOutletsSection').style.display=event.target.value==='multiple'?'block':'none';
+    });
     const now=new Date();
     document.getElementById('rdMonth').innerHTML=MONTHS.map((m,i)=>'<option value="'+i+'">'+m+'</option>').join('');
     document.getElementById('rdMonth').value=String(now.getMonth());
@@ -289,6 +294,9 @@
     const preset=document.getElementById('rdPreset');
     preset.innerHTML='<option value="custom">Custom Monthly Content Plan</option>'+portalPackages.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+' · ₹'+Number(p.starting_price||0).toLocaleString('en-IN')+'</option>').join('');
     const form=document.getElementById('rdPortalInviteForm');form.reset();
+    document.getElementById('rdClientType').value='single';
+    document.getElementById('rdChildOutlets').value='';
+    document.getElementById('rdChildOutletsSection').style.display='none';
     const now=new Date();
     document.getElementById('rdMonth').value=String(now.getMonth());document.getElementById('rdYear').value=String(now.getFullYear());
     document.getElementById('rdReels').value='4';document.getElementById('rdPosts').value='6';document.getElementById('rdPreset').value='custom';
@@ -312,6 +320,9 @@
       const plan=details.plan||client.package_details?.plan||{};
       editingPortalRecord={client,agreement};
       document.getElementById('rdBusiness').value=client.business_name||'';
+      document.getElementById('rdClientType').value=plan.clientType==='multiple'?'multiple':'single';
+      document.getElementById('rdChildOutlets').value=Array.isArray(plan.childOutlets)?plan.childOutlets.join('\n'):'';
+      document.getElementById('rdChildOutletsSection').style.display=plan.clientType==='multiple'?'block':'none';
       document.getElementById('rdContact').value=client.contact_name||'';
       document.getElementById('rdEmail').value=client.email||'';
       document.getElementById('rdEmail').readOnly=true;
@@ -380,6 +391,11 @@
       const objectives=collectObjectives();
       if(!objectives.length)throw new Error('Add at least one Campaign Objective. It will appear on Page 1.');
       const notes=document.getElementById('rdNotes').value.trim(),address=document.getElementById('rdAddress').value.trim(),instagram=document.getElementById('rdInstagram').value.trim();
+      const clientType=document.getElementById('rdClientType').value;
+      const childOutlets=document.getElementById('rdChildOutlets').value.split(/\r?\n/).map(line=>line.trim()).filter(Boolean);
+      if(clientType==='multiple'&&!childOutlets.length)throw new Error('Add at least one child outlet for a Multiple client.');
+      if(childOutlets.length>100)throw new Error('Maximum 100 child outlets can be listed.');
+      if(new Set(childOutlets.map(x=>x.toLowerCase())).size!==childOutlets.length)throw new Error('Duplicate child outlet names found.');
       const branchRows=document.getElementById('rdBranches').value.split(/\r?\n/).map(line=>line.trim()).filter(Boolean).map((line,index)=>{
         const parts=line.split('|').map(x=>x.trim());
         if(!parts[0])throw new Error('Branch '+(index+1)+' needs a name.');
@@ -389,7 +405,7 @@
       const firstDate=new Date(year,monthIndex,1),lastDate=new Date(year,monthIndex+1,0);
       const dateOnly=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
       const plan={
-        schema:'rd-monthly-content-plan-v1',packageName,month:MONTHS[monthIndex],year,monthLabel,billingFrequency,
+        schema:'rd-monthly-content-plan-v1',clientType,childOutlets:clientType==='multiple'?childOutlets:[],packageName,month:MONTHS[monthIndex],year,monthLabel,billingFrequency,
         reelsCount,postsCount,fee,videoConcepts,postConcepts,objectives,notes,
         serviceStartDate:billingFrequency==='monthly'?dateOnly(firstDate):null,
         serviceEndDate:billingFrequency==='monthly'?dateOnly(lastDate):null
