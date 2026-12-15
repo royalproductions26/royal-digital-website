@@ -24,12 +24,12 @@
 .rd-plan-table table{width:100%;border-collapse:collapse;table-layout:fixed}
 .rd-plan-table th{background:#f2cf70;color:#171717;font-size:1.35cqw;text-align:left;padding:1.1cqw .9cqw}
 .rd-plan-table th:first-child,.rd-plan-table .rd-no{width:15%;text-align:center}
-.rd-plan-table td{border-bottom:1px solid #ddd;padding:.85cqw .9cqw;vertical-align:top;font-size:1.28cqw;line-height:1.25;overflow-wrap:anywhere}
+.rd-plan-table td{border-bottom:1px solid #ddd;padding:.58cqw .75cqw;vertical-align:top;font-size:1.2cqw;line-height:1.2;overflow-wrap:anywhere}
 .rd-plan-table tr:nth-child(even) td{background:#f6f6f6}
 .rd-plan-table tr:last-child td{border-bottom:0}
 .rd-plan-table .rd-no{font-size:1.35cqw;font-weight:800;color:#191919}
-.rd-plan-table td strong{display:block;font-size:1.34cqw;line-height:1.22}
-.rd-plan-table td span{display:block;font-size:1.14cqw;line-height:1.2;margin-top:.3cqw;color:#444}
+.rd-plan-table td strong{display:block;font-size:1.24cqw;line-height:1.18}
+.rd-plan-table td span{display:block;font-size:1.08cqw;line-height:1.18;margin-top:.3cqw;color:#444}
 .rd-objective{display:grid;grid-template-columns:24% 1fr;gap:2%;align-items:center;background:#f3f3f3;border-radius:1.6cqw;margin-top:2.1%;padding:1.6cqw 2%}
 .rd-objective-title{font-size:2.2cqw;font-weight:800;border-right:1px solid #d9b65d;padding-right:6%}
 .rd-objective ul{margin:0;padding:0 0 0 2.3cqw;display:grid;gap:.55cqw}
