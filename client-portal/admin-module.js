@@ -515,7 +515,7 @@
     const {data:rows,error}=await db.from('client_branches').select('id,branch_name,address,phone,email,instagram_handle,status,display_order').eq('portal_client_id',clientId).order('display_order');
     if(error)throw error;
     const list=rows||[];
-    const action=prompt('Manage child businesses / branches for '+client.business_name+'\n\n1. Add new child / branch\n2. Edit branch details\n3. Pause / resume branch\n4. Close branch\n5. Delete branch\n6. Map an existing client as a child\n\nEnter 1–6.','1');
+    const action=prompt('Manage child businesses / branches for '+client.business_name+'\n\n1. Add new child / branch\n2. Edit branch details\n3. Pause / resume branch\n4. Close branch\n5. Delete branch\n6. Map an existing client as a child\n7. Add an outlet listed in the agreement\n\nEnter 1–7.','1');
     if(action===null)return;
     if(action==='1'){
       const name=prompt('Branch name:');if(!name||!name.trim())return;
@@ -523,6 +523,19 @@
       const phone=prompt('Branch phone (optional):')||'';
       const instagram=prompt('Branch Instagram (optional):')||'';
       const result=await db.from('client_branches').insert({portal_client_id:clientId,branch_name:name.trim(),address:address.trim()||null,phone:phone.trim()||null,instagram_handle:instagram.trim()||null,display_order:list.length});
+      if(result.error)throw result.error;
+    }else if(action==='7'){
+      const latestAgreement=Array.from(agreements.values()).filter(a=>a.portal_client_id===clientId).sort((a,b)=>new Date(b.created_at||0)-new Date(a.created_at||0))[0];
+      const raw=String(latestAgreement?.agreement_html_snapshot||'');
+      const marker='RD_CONTENT_PLAN_V1\\n';
+      let listed=[];
+      try{if(raw.startsWith(marker)){const model=JSON.parse(raw.slice(marker.length));listed=Array.isArray(model.plan?.childOutlets)?model.plan.childOutlets:[];}}catch(_){listed=[];}
+      const pending=listed.filter(name=>!list.some(b=>String(b.branch_name).toLowerCase()===String(name).toLowerCase()));
+      if(!pending.length){say('No unmapped outlet names found in this parent agreement.',true);return;}
+      const options=pending.map((name,i)=>(i+1)+'. '+name).join('\\n');
+      const selected=Number(prompt('Choose an outlet from the agreement list to map under '+client.business_name+':\\n'+options,'1'));
+      if(!Number.isInteger(selected)||selected<1||selected>pending.length)return;
+      const result=await db.from('client_branches').insert({portal_client_id:clientId,branch_name:pending[selected-1],display_order:list.length});
       if(result.error)throw result.error;
     }else if(action==='6'){
       const candidates=Array.from(clientRecords.values()).filter(x=>x.id!==clientId&&!branchRecords.some(b=>b.source_client_id===x.id));
