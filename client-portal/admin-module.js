@@ -12,6 +12,8 @@
   tab.type = 'button'; tab.dataset.table = 'portal'; tab.textContent = 'Client Portal'; tabs.appendChild(tab);
   let active = false;
   let agreements = new Map();
+  let clientRecords = new Map();
+  let editingPortalRecord = null;
   const esc = value => String(value == null ? '' : value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   function say(text, error) { message.textContent = text; message.style.color = error ? '#e08b8b' : '#d4af37'; }
   async function ensureAdmin() {
@@ -28,12 +30,13 @@
     try {
       await ensureAdmin();
       const [cr, ar] = await Promise.all([
-        db.from('portal_clients').select('id,business_name,contact_name,email,phone,package_name,package_price,status,created_at').order('created_at',{ascending:false}),
-        db.from('client_agreements').select('id,portal_client_id,agreement_number,title,status,pdf_storage_path').order('created_at',{ascending:false})
+        db.from('portal_clients').select('id,business_name,contact_name,email,phone,address,instagram_handle,package_name,package_price,package_frequency,package_details,service_start_date,service_end_date,status,created_at').order('created_at',{ascending:false}),
+        db.from('client_agreements').select('id,portal_client_id,agreement_number,title,status,pdf_storage_path,accepted_at,viewed_at,template_id,package_snapshot,agreement_html_snapshot,client_name_snapshot,client_email_snapshot,client_phone_snapshot').order('created_at',{ascending:false})
       ]);
       if (cr.error) throw cr.error;
       if (ar.error) throw ar.error;
       agreements = new Map((ar.data || []).map(a => [a.id,a]));
+      clientRecords = new Map((cr.data || []).map(c => [c.id,c]));
       const latest = new Map();
       (ar.data || []).forEach(a => { if (!latest.has(a.portal_client_id)) latest.set(a.portal_client_id,a); });
       const clients = cr.data || [];
@@ -42,8 +45,10 @@
         const a = latest.get(c.id);
         const status = a ? '<small>Agreement ' + esc(a.agreement_number) + ' · ' + esc(a.status) + '</small>' : '<small>No agreement yet</small>';
         const pdf = a && a.status === 'accepted' && a.pdf_storage_path ? '<button class="secondary" data-portal-pdf="' + esc(a.id) + '">Download accepted PDF</button>' : '';
+        const edit = a && a.status === 'invited' && !a.accepted_at && !a.pdf_storage_path
+          ? '<button class="secondary" data-portal-edit="' + esc(a.id) + '">Edit invited agreement</button>' : '';
         const price = c.package_price == null ? 'Price not set' : '₹' + Number(c.package_price).toLocaleString('en-IN');
-        return '<div class="item"><div class="item-info"><div class="video-thumb">RD</div><div><strong>' + esc(c.business_name) + '</strong><small>' + esc(c.contact_name) + ' · ' + esc(c.email) + ' · ' + esc(c.phone) + '</small><small>' + esc(c.package_name || 'No package') + ' · ' + price + '</small><span class="status">' + esc(c.status) + '</span>' + status + '</div></div><div class="actions">' + pdf + '</div></div>';
+        return '<div class="item"><div class="item-info"><div class="video-thumb">RD</div><div><strong>' + esc(c.business_name) + '</strong><small>' + esc(c.contact_name) + ' · ' + esc(c.email) + ' · ' + esc(c.phone) + '</small><small>' + esc(c.package_name || 'No package') + ' · ' + price + '</small><span class="status">' + esc(c.status) + '</span>' + status + '</div></div><div class="actions">' + edit + pdf + '</div></div>';
       }).join('');
     } catch (e) { box.textContent = e.message; }
   }
@@ -194,7 +199,18 @@
     return Array.from(document.querySelectorAll('#rdObjectiveItems .rdp-objective-input'))
       .map(input=>input.value.trim()).filter(Boolean).slice(0,6);
   }
-  async function openInviteModal(){
+  function populatePlanRows(kind,items,count){
+    const rows=Array.isArray(items)?items:[];
+    const rowCount=Math.max(Number(count)||0,rows.length);
+    syncPlanRows(kind,rowCount);
+    const host=document.getElementById(kind==='video'?'rdVideoItems':'rdPostItems');
+    Array.from(host.querySelectorAll('.rdp-plan-entry')).forEach((row,index)=>{
+      const parts=String(rows[index]||'').split('|');
+      row.querySelector('.rdp-plan-title').value=(parts.shift()||'').trim();
+      row.querySelector('.rdp-plan-description').value=parts.join('|').trim();
+    });
+  }
+  async function openInviteModal(editRecord){
     await ensureAdmin();
     const result=await db.from('packages').select('id,name,starting_price,description,features').eq('is_active',true).order('display_order',{ascending:true});
     if(result.error)throw result.error;
@@ -207,9 +223,53 @@
     document.getElementById('rdReels').value='4';document.getElementById('rdPosts').value='6';document.getElementById('rdPreset').value='custom';
     document.getElementById('rdBilling').value='monthly';document.getElementById('rdPackageLabel').value='Monthly Content Plan';
     document.getElementById('rdFee').value='';document.getElementById('rdNotes').value='';
-    syncPlanRows('video',4);syncPlanRows('post',6);
+    populatePlanRows('video',[],4);populatePlanRows('post',[],6);
     document.getElementById('rdObjectiveItems').innerHTML='';addObjectiveInput('');
     document.getElementById('rdMonth').disabled=false;document.getElementById('rdYear').disabled=false;
+    document.getElementById('rdEmail').readOnly=false;
+    editingPortalRecord=null;
+    const heading=document.querySelector('#rdPortalInviteModal h2');
+    const intro=document.querySelector('#rdPortalInviteModal .rdp-hint');
+    const submit=document.getElementById('rdInviteSubmit');
+    heading.textContent='Create Client & Agreement';
+    intro.textContent='Create a client invitation with a designed, two-page Royal Digital content plan and terms & conditions PDF. During testing, the invitation uses this preview environment.';
+    submit.textContent='Create Invitation';
+    if(editRecord){
+      const client=editRecord.client,agreement=editRecord.agreement;
+      const snapshot=agreement.package_snapshot||{};
+      const details=snapshot.package_details||client.package_details||{};
+      const plan=details.plan||client.package_details?.plan||{};
+      editingPortalRecord={client,agreement};
+      document.getElementById('rdBusiness').value=client.business_name||'';
+      document.getElementById('rdContact').value=client.contact_name||'';
+      document.getElementById('rdEmail').value=client.email||'';
+      document.getElementById('rdEmail').readOnly=true;
+      document.getElementById('rdPhone').value=client.phone||'';
+      document.getElementById('rdAddress').value=client.address||'';
+      document.getElementById('rdInstagram').value=client.instagram_handle||'';
+      const matchedPackage=portalPackages.find(p=>p.name===client.package_name);
+      document.getElementById('rdPreset').value=matchedPackage?String(matchedPackage.id):'custom';
+      const billing=plan.billingFrequency||client.package_frequency||'monthly';
+      document.getElementById('rdBilling').value=billing;
+      const monthIndex=MONTHS.indexOf(plan.month||'');
+      if(monthIndex>=0)document.getElementById('rdMonth').value=String(monthIndex);
+      if(plan.year)document.getElementById('rdYear').value=String(plan.year);
+      document.getElementById('rdReels').value=String(Number(plan.reelsCount??4));
+      document.getElementById('rdPosts').value=String(Number(plan.postsCount??6));
+      document.getElementById('rdFee').value=String(plan.fee??client.package_price??'');
+      document.getElementById('rdPackageLabel').value=plan.packageName||client.package_name||'Monthly Content Plan';
+      populatePlanRows('video',plan.videoConcepts||[],Number(plan.reelsCount??4));
+      populatePlanRows('post',plan.postConcepts||[],Number(plan.postsCount??6));
+      document.getElementById('rdObjectiveItems').innerHTML='';
+      const objectives=Array.isArray(plan.objectives)?plan.objectives:[];
+      if(objectives.length)objectives.forEach(item=>addObjectiveInput(item));else addObjectiveInput('');
+      document.getElementById('rdNotes').value=plan.notes||'';
+      document.getElementById('rdMonth').disabled=billing!=='monthly';
+      document.getElementById('rdYear').disabled=billing!=='monthly';
+      heading.textContent='Edit Existing Client Agreement';
+      intro.textContent='Editing the existing '+client.email+' client record. The same Google login and agreement record will remain; no duplicate client or new invitation link will be created.';
+      submit.textContent='Save Changes to Existing Agreement';
+    }
     showPortalModal('rdPortalInviteModal');
   }
   function applyPackagePreset(){
@@ -259,7 +319,25 @@
         serviceStartDate:billingFrequency==='monthly'?dateOnly(firstDate):null,
         serviceEndDate:billingFrequency==='monthly'?dateOnly(lastDate):null
       };
-      btn.disabled=true;btn.textContent='Creating invitation…';say('Creating client and agreement invitation…');
+      const isEditing=Boolean(editingPortalRecord);
+      btn.disabled=true;btn.textContent=isEditing?'Saving changes…':'Creating invitation…';
+      if(isEditing){
+        say('Updating the existing client and invited agreement…');
+        const update=await db.functions.invoke('update-client-agreement',{body:{
+          portal_client_id:editingPortalRecord.client.id,
+          agreement_id:editingPortalRecord.agreement.id,
+          client:{business_name:business,contact_name:contact,email,phone,address,instagram_handle:instagram},
+          agreement:{title:'Royal Digital Month Content Plan & Service Agreement',plan}
+        }});
+        if(update.error)throw update.error;
+        if(!update.data||!update.data.success)throw new Error(update.data?.error||'The existing agreement could not be updated.');
+        hidePortalModal('rdPortalInviteModal');
+        editingPortalRecord=null;
+        await load();
+        say('Updated the existing agreement '+update.data.agreement_number+' for '+email+'. Same client login retained; no new invitation was created.');
+        return;
+      }
+      say('Creating client and agreement invitation…');
       const result=await db.functions.invoke('create-client-invite',{body:{
         client:{business_name:business,contact_name:contact,email,phone,address,instagram_handle:instagram,package_name:packageName,package_price:fee,package_frequency:billingFrequency,package_details:{deliverables:['Video Content (Reels): '+reelsCount,'Creative Posts: '+postsCount,...videoConcepts,...postConcepts],plan}},
         agreement:{title:'Royal Digital Month Content Plan & Service Agreement',plan},
@@ -273,7 +351,7 @@
       hidePortalModal('rdPortalInviteModal');showPortalModal('rdPortalInviteResult');
       await load();say('Client invitation created: '+data.agreement_number);
     }catch(err){say(err.message,true);}
-    finally{btn.disabled=false;btn.textContent='Create Invitation';}
+    finally{btn.disabled=false;btn.textContent=editingPortalRecord?'Save Changes to Existing Agreement':'Create Invitation';}
   }
 
   setupPortalModals();
@@ -323,14 +401,27 @@
   }
   function actions() { setupPortalModals(); showPortalModal('rdPortalActionModal'); }
   box.addEventListener('click', async event => {
-    const b = event.target.closest('[data-portal-pdf]'); if (!b) return;
-    const a = agreements.get(b.dataset.portalPdf); if (!a || !a.pdf_storage_path) return;
-    try {
+    const edit=event.target.closest('[data-portal-edit]');
+    if(edit){
+      const agreement=agreements.get(edit.dataset.portalEdit);
+      const client=agreement&&clientRecords.get(agreement.portal_client_id);
+      if(!agreement||!client)return;
+      if(agreement.status!=='invited'||agreement.accepted_at||agreement.pdf_storage_path){
+        say('Only an invited, not-yet-accepted agreement can be edited.',true);return;
+      }
+      try{await openInviteModal({client,agreement});}
+      catch(e){say(e.message,true);}
+      return;
+    }
+    const b=event.target.closest('[data-portal-pdf]');
+    if(!b)return;
+    const a=agreements.get(b.dataset.portalPdf);if(!a||!a.pdf_storage_path)return;
+    try{
       await ensureAdmin();
-      const {data,error} = await db.storage.from('client-private-documents').createSignedUrl(a.pdf_storage_path,90,{download:a.agreement_number+'.pdf'});
-      if (error) throw error;
+      const {data,error}=await db.storage.from('client-private-documents').createSignedUrl(a.pdf_storage_path,90,{download:a.agreement_number+'.pdf'});
+      if(error)throw error;
       window.open(data.signedUrl,'_blank','noopener');
-    } catch (e) { say(e.message,true); }
+    }catch(e){say(e.message,true);}
   });
   tabs.addEventListener('click',event=>{
     const b = event.target.closest('button');
