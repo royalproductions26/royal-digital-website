@@ -1,4 +1,10 @@
-# Canonical short routes — force redirects ahead of any legacy static page
+# Client and admin portal routes — internal rewrites to static portal pages
+/client /client.html 200
+/client/ /client.html 200
+/admin /admin.html 200
+/admin/ /admin.html 200
+
+# Legacy route aliases
 /Clients /client 301!
 /Clients/ /client 301!
 /Client /client 301!
@@ -8,4 +14,3 @@
 /Admin /admin 301!
 /Admin/ /admin 301!
 /admin/ /admin 301!
-/client/ /client 301!
