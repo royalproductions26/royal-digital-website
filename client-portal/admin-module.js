@@ -41,6 +41,8 @@
       const rows=clients.length?clients.map(c=>{
         const a=latest.get(c.id);
         const price=c.package_price==null?'Price not set':'₹'+Number(c.package_price).toLocaleString('en-IN');
+        const editProfile='<button class="secondary" data-client-edit="'+esc(c.id)+'">Edit Client</button>';
+        const deleteClient='<button class="secondary" style="border-color:#a33;color:#f28b82" data-client-delete="'+esc(c.id)+'">Delete Client</button>';
         const edit=a&&a.status==='invited'&&!a.accepted_at&&!a.pdf_storage_path?'<button class="secondary" data-portal-edit="'+esc(a.id)+'">Edit Invitation</button>':'';
         const statusAction=c.status==='active'
           ? '<button class="secondary" data-portal-status="paused" data-client-id="'+esc(c.id)+'">Pause</button><button class="secondary" data-portal-status="closed" data-client-id="'+esc(c.id)+'">Close</button>'
@@ -52,7 +54,7 @@
         const pdf=a&&a.status==='accepted'&&a.pdf_storage_path?'<button class="secondary" data-portal-pdf="'+esc(a.id)+'">Accepted PDF</button>':'';
         const branches=branchRecords.filter(x=>x.portal_client_id===c.id);
         const mappedFrom=branches.filter(x=>x.source_client_id).length;
-        return '<div class="item"><div class="item-info"><div class="video-thumb">RD</div><div><strong>'+esc(c.business_name)+'</strong><small>'+esc(c.contact_name)+' · '+esc(c.email)+' · '+esc(c.phone)+'</small><small>'+esc(c.package_name||'No package')+' · '+price+'</small><span class="status">'+esc(c.status)+'</span><small>'+(branches.length?branches.length+' child panel(s) / location(s)':'Single location / branches not added')+(mappedFrom?' · '+mappedFrom+' mapped existing client(s)':'')+'</small><small>'+(a?'Agreement '+esc(a.agreement_number)+' · '+esc(a.status):'No agreement yet')+'</small></div></div><div class="actions"><button class="secondary" data-portal-branches="'+esc(c.id)+'">Manage / Map Child Clients</button>'+edit+pdf+statusAction+'</div></div>';
+        return '<div class="item"><div class="item-info"><div class="video-thumb">RD</div><div><strong>'+esc(c.business_name)+'</strong><small>'+esc(c.contact_name)+' · '+esc(c.email)+' · '+esc(c.phone)+'</small><small>'+esc(c.package_name||'No package')+' · '+price+'</small><span class="status">'+esc(c.status)+'</span><small>'+(branches.length?branches.length+' child panel(s) / location(s)':'Single location / branches not added')+(mappedFrom?' · '+mappedFrom+' mapped existing client(s)':'')+'</small><small>'+(a?'Agreement '+esc(a.agreement_number)+' · '+esc(a.status):'No agreement yet')+'</small></div></div><div class="actions"><button class="secondary" data-portal-branches="'+esc(c.id)+'">Manage / Map Child Clients</button>'+editProfile+deleteClient+edit+pdf+statusAction+'</div></div>';
       }).join(''):'<div class="empty">No clients yet. Use Client Portal Actions to create a client invitation.</div>';
       box.innerHTML=nav+rows; return;
     }
@@ -582,6 +584,44 @@
     if(view){portalView=view.dataset.portalView;renderPortalView();return;}
     const branchButton=event.target.closest('[data-portal-branches]');
     if(branchButton){try{await manageBranches(branchButton.dataset.portalBranches);}catch(e){say(e.message,true);}return;}
+    const clientEdit=event.target.closest('[data-client-edit]');
+    if(clientEdit){
+      const client=clientRecords.get(clientEdit.dataset.clientEdit);if(!client)return;
+      try{
+        await ensureAdmin();
+        const business=prompt('Business / Client name:',client.business_name||'');if(business===null)return;
+        const contact=prompt('Contact person:',client.contact_name||'');if(contact===null)return;
+        const email=prompt('Email address:',client.email||'');if(email===null)return;
+        const phone=prompt('Mobile number:',client.phone||'');if(phone===null)return;
+        const address=prompt('Business address:',client.address||'');if(address===null)return;
+        const instagram=prompt('Instagram handle:',client.instagram_handle||'');if(instagram===null)return;
+        if(!business.trim()||!email.trim()){say('Business name and email are required.',true);return;}
+        const {error}=await db.from('portal_clients').update({business_name:business.trim(),contact_name:contact.trim(),email:email.trim().toLowerCase(),phone:phone.trim(),address:address.trim(),instagram_handle:instagram.trim()||null,updated_at:new Date().toISOString()}).eq('id',client.id);
+        if(error)throw error;
+        await load();say('Client details updated.');
+      }catch(e){say(e.message,true);}return;
+    }
+    const clientDelete=event.target.closest('[data-client-delete]');
+    if(clientDelete){
+      const client=clientRecords.get(clientDelete.dataset.clientDelete);if(!client)return;
+      try{
+        await ensureAdmin();
+        const [agreementsCheck,reportsCheck]=await Promise.all([
+          db.from('client_agreements').select('id,status,accepted_at,pdf_storage_path').eq('portal_client_id',client.id),
+          db.from('client_reports').select('id').eq('portal_client_id',client.id).limit(1)
+        ]);
+        if(agreementsCheck.error)throw agreementsCheck.error;
+        if(reportsCheck.error)throw reportsCheck.error;
+        const accepted=(agreementsCheck.data||[]).some(a=>a.status==='accepted'||a.accepted_at||a.pdf_storage_path);
+        if(accepted){say('This client has an accepted agreement/PDF. For legal record safety, it cannot be deleted. Use Close or Pause instead.',true);return;}
+        if((reportsCheck.data||[]).length){say('This client has reports. Deletion is blocked to protect report history.',true);return;}
+        const ok=confirm('Permanently delete '+client.business_name+'? This removes the client login, branches, pending agreements and unused invitation links. This cannot be undone.');
+        if(!ok)return;
+        const {error}=await db.from('portal_clients').delete().eq('id',client.id);
+        if(error)throw error;
+        await load();say('Client '+client.business_name+' deleted.');
+      }catch(e){say(e.message,true);}return;
+    }
     const statusButton=event.target.closest('[data-portal-status]');
     if(statusButton){
       try{await ensureAdmin();const {error}=await db.from('portal_clients').update({status:statusButton.dataset.portalStatus,updated_at:new Date().toISOString()}).eq('id',statusButton.dataset.clientId);if(error)throw error;say('Client status updated.');await load();}
