@@ -217,22 +217,16 @@
   }
   async function ensureJsPdfLoaded(){
     if(window.jspdf?.jsPDF)return window.jspdf.jsPDF;
-    const urls=[
-      'https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js',
-      'https://unpkg.com/jspdf@2.5.1/dist/jspdf.umd.min.js'
-    ];
-    for(const src of urls){
-      try{
-        await new Promise((resolve,reject)=>{
-          const script=document.createElement('script');
-          script.src=src;script.async=true;
-          script.onload=resolve;script.onerror=()=>reject(new Error('Library source unavailable'));
-          document.head.appendChild(script);
-        });
-        if(window.jspdf?.jsPDF)return window.jspdf.jsPDF;
-      }catch(_){}
-    }
-    throw new Error('PDF library could not load on this browser. Check internet connection and retry.');
+    await new Promise((resolve,reject)=>{
+      const script=document.createElement('script');
+      script.src='/client-portal/vendor/jspdf.umd.min.js?v=20261217';
+      script.async=true;
+      script.onload=resolve;
+      script.onerror=()=>reject(new Error('Local PDF engine could not load. Please refresh once.'));
+      document.head.appendChild(script);
+    });
+    if(!window.jspdf?.jsPDF)throw new Error('PDF engine loaded but jsPDF is unavailable. Please contact Royal Digital.');
+    return window.jspdf.jsPDF;
   }
   async function createVectorAgreementPdf(model,agreement,name,phone){
     const JsPdf=await ensureJsPdfLoaded();
