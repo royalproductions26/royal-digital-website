@@ -303,12 +303,12 @@
       if(pageNo>1){
         const y=291;
         const items=[
-          {x:14,kind:'pin',text:(branding.agencyName||'Royal Digital')+', '+(branding.location||'Vijayapura'),w:42},
-          {x:60,kind:'phone',text:(branding.phoneNumbers||[]).join(', '),w:43},
-          {x:108,kind:'instagram',text:branding.instagram||'@royal_digital_26',w:39},
-          {x:151,kind:'globe',text:branding.website||'royaldigitalindia.com',w:45}
+          {x:13,kind:'pin',text:(branding.agencyName||'Royal Digital')+', '+(branding.location||'Vijayapura'),w:44},
+          {x:61,kind:'phone',text:(branding.phoneNumbers||[]).join(', '),w:45},
+          {x:111,kind:'instagram',text:branding.instagram||'@royal_digital_26',w:42},
+          {x:158,kind:'globe',text:branding.website||'royaldigitalindia.com',w:40}
         ];
-        items.forEach(item=>{icon(item.kind,item.x,y);pdf.setFont('helvetica','normal');pdf.setFontSize(4.6);pdf.setTextColor(...muted);const lines=pdf.splitTextToSize(item.text,item.w-7);pdf.text(lines.slice(0,2),item.x+6,y-1);});
+        items.forEach(item=>{icon(item.kind,item.x,y);pdf.setFont('helvetica','normal');pdf.setFontSize(4.1);pdf.setTextColor(...muted);const lines=pdf.splitTextToSize(item.text,item.w-7);pdf.text(lines.slice(0,2),item.x+6,y-1);});
       }
       txt(String(pageNo),W-L,278,6,false,muted,'right');
     };
