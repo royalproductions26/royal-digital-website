@@ -265,7 +265,11 @@
       else if(kind==='photo'){pdf.rect(x,y-3.1,7.8,5.3,'S');pdf.circle(x+3.9,y-.5,1.5,'S');pdf.circle(x+6.2,y-2.1,.45,'S');}
       else if(kind==='calendar'){pdf.roundedRect(x,y-3.5,7.2,6,.7,.7,'S');pdf.line(x,y-1.7,x+7.2,y-1.7);pdf.line(x+1.8,y-4.2,x+1.8,y-2.8);pdf.line(x+5.4,y-4.2,x+5.4,y-2.8);}
       else if(kind==='target'){pdf.circle(x+3.5,y-.3,3.1,'S');pdf.circle(x+3.5,y-.3,1.6,'S');pdf.line(x+3.5,y-.3,x+7.3,y-4.1);}
-      else if(kind==='layers'){pdf.lines([[4,2.2],[-4,2.2],[-4,-2.2],[4,-2.2]],x,y-2.5,[1,1],'S',true);pdf.line(x,y-4.5,x+4,y-2.3);pdf.line(x+4,y-2.3,x+8,y-4.5);}
+      else if(kind==='layers'){
+        pdf.line(x,y-1.5,x+4,y+1,x+8,y-1.5);pdf.line(x+8,y-1.5,x+4,y-4);
+        pdf.line(x+4,y-4,x,y-1.5);
+        pdf.line(x,y-3.7,x+4,y-6.2);pdf.line(x+4,y-6.2,x+8,y-3.7);
+      }
       else if(kind==='pin'){pdf.circle(x+2.1,y-2.0,1.35,'S');pdf.line(x+1.15,y-.9,x+2.1,y+1.1);pdf.line(x+3.05,y-.9,x+2.1,y+1.1);}
       else if(kind==='phone'){pdf.roundedRect(x,y-4,4.5,7,.8,.8,'S');pdf.line(x+1.4,y+2,x+3.1,y+2);}
       else if(kind==='globe'){pdf.circle(x+3.5,y-.5,3.1,'S');pdf.line(x+.4,y-.5,x+6.6,y-.5);pdf.ellipse(x+3.5,y-.5,1.4,3.1,'S');}
@@ -291,7 +295,6 @@
         if(footerLogo)pdf.addImage(footerLogo,'JPEG',W/2-38,5,76,16);
         else if(headerLogo)pdf.addImage(headerLogo,'JPEG',W/2-27,5,54,18);
         line(34,24,86,24,gold,.5);line(124,24,176,24,gold,.5);
-        txt(pageTitle,W/2,34,8,true,gold,'center');
         line(L,37,R,37,gold,.45);
       }
     };
@@ -311,10 +314,12 @@
     };
     // PAGE 1 — visual monthly content plan
     addHeader('MONTHLY CONTENT & CREATIVE STRATEGY');
-    txt('Month Content Plan',W/2,49,23,true,dark,'center');
-    line(30,53,72,53,gold,.8);line(138,53,180,53,gold,.8);
-    sectionTitle((plan.monthLabel||plan.packageName||'Monthly Plan')+'  ·  CONTENT CALENDAR','calendar',L,64,CW);
-    const gap=4,col=(CW-gap)/2,x1=L,x2=L+col+gap,top=73;
+    txt('Month Content Plan',W/2,49,22,true,dark,'center');
+    txt('Monthly Content & Creative Strategy',W/2,56,9,false,muted,'center');
+    rounded(73,61,64,10,[255,238,184],4);
+    icon('calendar',79,66);
+    txt(plan.monthLabel||plan.packageName||'Monthly Plan',108,67.2,9,true,dark,'center');
+    const gap=4,col=(CW-gap)/2,x1=L,x2=L+col+gap,top=81;
     sectionTitle('Video Content (Reels) — '+Number(plan.reelsCount||0),'video',x1,top,col);
     sectionTitle('Creative Posts — '+Number(plan.postsCount||0),'photo',x2,top,col);
     const drawRows=(items,count,x,y,w)=>{
