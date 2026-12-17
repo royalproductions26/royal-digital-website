@@ -266,10 +266,10 @@
       else if(kind==='calendar'){pdf.roundedRect(x,y-3.5,7.2,6,.7,.7,'S');pdf.line(x,y-1.7,x+7.2,y-1.7);pdf.line(x+1.8,y-4.2,x+1.8,y-2.8);pdf.line(x+5.4,y-4.2,x+5.4,y-2.8);}
       else if(kind==='target'){pdf.circle(x+3.5,y-.3,3.1,'S');pdf.circle(x+3.5,y-.3,1.6,'S');pdf.line(x+3.5,y-.3,x+7.3,y-4.1);}
       else if(kind==='layers'){pdf.lines([[4,2.2],[-4,2.2],[-4,-2.2],[4,-2.2]],x,y-2.5,[1,1],'S',true);pdf.line(x,y-4.5,x+4,y-2.3);pdf.line(x+4,y-2.3,x+8,y-4.5);}
-      else if(kind==='pin'){pdf.circle(x+3,y-2.2,2.2,'S');pdf.line(x+1.5,y-.5,x+3,y+2);pdf.line(x+4.5,y-.5,x+3,y+2);}
+      else if(kind==='pin'){pdf.circle(x+2.1,y-2.0,1.35,'S');pdf.line(x+1.15,y-.9,x+2.1,y+1.1);pdf.line(x+3.05,y-.9,x+2.1,y+1.1);}
       else if(kind==='phone'){pdf.roundedRect(x,y-4,4.5,7,.8,.8,'S');pdf.line(x+1.4,y+2,x+3.1,y+2);}
       else if(kind==='globe'){pdf.circle(x+3.5,y-.5,3.1,'S');pdf.line(x+.4,y-.5,x+6.6,y-.5);pdf.ellipse(x+3.5,y-.5,1.4,3.1,'S');}
-      else if(kind==='instagram'){pdf.roundedRect(x,y-3.8,6.5,6.5,1.2,1.2,'S');pdf.circle(x+3.25,y-.55,1.55,'S');pdf.circle(x+5.1,y-2.5,.35,'S');}
+      else if(kind==='instagram'){pdf.roundedRect(x,y-2.8,4.2,4.2,.85,.85,'S');pdf.circle(x+2.1,y-.7,1.05,'S');pdf.circle(x+3.35,y-1.95,.28,'S');}
       else if(kind==='rupee'){pdf.line(x,y-3.5,x+5,y-3.5);pdf.line(x,y-1.2,x+5,y-1.2);pdf.line(x+1,y-3.5,x+5,y+2.5);}
     };
     const sectionTitle=(label,kind,x,y,w)=>{
@@ -282,8 +282,8 @@
       line(72,8,72,27,gold,.55);
       txt('CLIENT',83,10,7,true,muted);
       txt(client.businessName||'Client Name',83,18,15,true,[45,27,17]);
-      icon('pin',83,23);txt(client.address||'Business Address',88,23,7.3,true);
-      icon('instagram',83,28);txt(client.instagramHandle||'',91,28,7.3,false,muted);
+      icon('pin',83,23);txt(client.address||'Business Address',87,23,7.3,true);
+      icon('instagram',83,31);txt(client.instagramHandle||'',89,31,7.3,false,muted);
       txt(pageTitle,W-L,34,8,true,gold,'right');
       line(L,37,R,37,gold,.45);
     };
