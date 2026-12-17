@@ -1,12 +1,4 @@
 /client /client.html 200
-# Canonical short routes — force redirects ahead of any legacy static page
-/Clients /client 301!
-/Clients/ /client 301!
-/Client /client 301!
-/Client/ /client 301!
-/clients /client 301!
-/clients/ /client 301!
-/Admin /admin 301!
-/Admin/ /admin 301!
-/admin/ /admin 301!
 /client/ /client.html 200
+/admin /admin.html 200
+/admin/ /admin.html 200
