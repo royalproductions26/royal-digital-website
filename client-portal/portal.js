@@ -215,9 +215,27 @@
       return canvas.toDataURL('image/jpeg',.86);
     }catch(_){return null;}
   }
+  async function ensureJsPdfLoaded(){
+    if(window.jspdf?.jsPDF)return window.jspdf.jsPDF;
+    const urls=[
+      'https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js',
+      'https://unpkg.com/jspdf@2.5.1/dist/jspdf.umd.min.js'
+    ];
+    for(const src of urls){
+      try{
+        await new Promise((resolve,reject)=>{
+          const script=document.createElement('script');
+          script.src=src;script.async=true;
+          script.onload=resolve;script.onerror=()=>reject(new Error('Library source unavailable'));
+          document.head.appendChild(script);
+        });
+        if(window.jspdf?.jsPDF)return window.jspdf.jsPDF;
+      }catch(_){}
+    }
+    throw new Error('PDF library could not load on this browser. Check internet connection and retry.');
+  }
   async function createVectorAgreementPdf(model,agreement,name,phone){
-    const JsPdf=window.jspdf?.jsPDF;
-    if(!JsPdf)throw new Error('PDF generator did not load. Refresh and try again.');
+    const JsPdf=await ensureJsPdfLoaded();
     const pdf=new JsPdf({unit:'mm',format:'a4',orientation:'portrait',compress:true});
     const W=210,H=297,L=12,R=198,CW=186,gold=[220,174,54],dark=[19,19,19],muted=[95,95,95];
     const client=model.client||{},plan=model.plan||{},branding=model.branding||{},terms=Array.isArray(model.terms)?model.terms:[];
@@ -411,8 +429,7 @@
     if(rebuild){
       const a=state.agreements.find(x=>x.id===rebuild.dataset.regenerateAgreement);
       if(!a||a.status!=='accepted')return;
-      if(!window.jspdf?.jsPDF&&!window.html2pdf)return msg('dashboardMessage','PDF generator did not load. Refresh and try again.',true);
-      rebuild.disabled=true;msg('dashboardMessage','Rebuilding your accepted agreement PDF…',false);
+            rebuild.disabled=true;msg('dashboardMessage','Rebuilding your accepted agreement PDF…',false);
       try{
         const dataUri=await createAgreementPdf(a,a.acceptance_name||a.client_name_snapshot||'',a.acceptance_phone||a.client_phone_snapshot||'');
         await callFunction('accept-client-agreement',{action:'regenerate_pdf',agreement_id:a.id,acceptance_name:a.acceptance_name||a.client_name_snapshot||'',acceptance_phone:a.acceptance_phone||a.client_phone_snapshot||'',pdf_base64:dataUri.split(',')[1]});
@@ -441,8 +458,7 @@
   $('acceptForm').addEventListener('submit',async event=>{
     event.preventDefault();
     if(!state.activeAgreement||!$('acceptConsent').checked)return;
-    if(!window.jspdf?.jsPDF&&!window.html2pdf)return msg('acceptMessage','PDF generator did not load. Refresh and try again.',true);
-    const name=$('acceptName').value.trim(),phone=$('acceptPhone').value.trim();
+        const name=$('acceptName').value.trim(),phone=$('acceptPhone').value.trim();
     if(!name||!phone)return msg('acceptMessage','Enter your full name and mobile number.',true);
     $('acceptBtn').disabled=true; msg('acceptMessage','Preparing accepted agreement…',false);
     try {
