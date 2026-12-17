@@ -8,12 +8,10 @@
   let busy = false;
   const state = { mode:'signin', inviteToken:new URLSearchParams(location.search).get('invite'), clientId:null, agreements:[], activeAgreement:null, branches:[], reports:[], selectedBranch:'all' };
   $('year').textContent = new Date().getFullYear();
-  // Keep the invitation token across OAuth provider redirects and browser-tab
-  // handoffs. sessionStorage alone can be lost when the provider returns to Site URL.
-  const originalInvite = state.inviteToken || localStorage.getItem('rd_client_invite') || sessionStorage.getItem('rd_client_invite');
+  // Original working invitation flow: keep the invite only in this tab's session.
+  const originalInvite = state.inviteToken || sessionStorage.getItem('rd_client_invite');
   state.inviteToken = originalInvite;
   if (originalInvite) {
-    localStorage.setItem('rd_client_invite', originalInvite);
     sessionStorage.setItem('rd_client_invite', originalInvite);
     $('inviteNotice').classList.remove('hidden');
     $('inviteNotice').textContent = 'Use the exact email address that received your Royal Digital agreement invitation.';
@@ -71,11 +69,11 @@
     try {
       const {data:{user},error}=await supabase.auth.getUser();
       if(error||!user) return msg('authMessage','Please sign in again.',true);
-      const token=state.inviteToken||new URLSearchParams(location.search).get('invite')||localStorage.getItem('rd_client_invite')||sessionStorage.getItem('rd_client_invite');
+      const token=state.inviteToken||new URLSearchParams(location.search).get('invite')||sessionStorage.getItem('rd_client_invite');
       if(token) {
         try {
           await callFunction('complete-client-registration',{invite_token:token});
-          localStorage.removeItem('rd_client_invite'); sessionStorage.removeItem('rd_client_invite'); state.inviteToken=null;
+          sessionStorage.removeItem('rd_client_invite'); state.inviteToken=null;
           history.replaceState({},'',location.pathname);
         } catch(e) { return msg('authMessage','Invitation registration: '+e.message,true); }
       }
@@ -475,5 +473,7 @@
     if(event==='SIGNED_OUT') { $('dashboardView').classList.add('hidden'); $('authView').classList.remove('hidden'); }
     else if(event==='SIGNED_IN'&&session?.user) setTimeout(afterAuth,0);
   });
-  supabase.auth.getSession().then(({data})=>{ if(data.session) afterAuth(); });
+  // Do not auto-run invitation registration with a previously restored admin session.
+  // For an invite URL, wait for the client to complete Google/email sign-in first.
+  supabase.auth.getSession().then(({data})=>{ if(data.session && !state.inviteToken) afterAuth(); });
 })();
