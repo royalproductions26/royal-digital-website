@@ -158,10 +158,25 @@
     }
     return html;
   }
+  function rdIcon(kind){
+    const paths={
+      pin:'<path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/>',
+      instagram:'<rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="18" cy="6" r=".8" fill="currentColor" stroke="none"/>',
+      calendar:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4M17 3v4M3 10h18"/>',
+      video:'<rect x="3" y="6" width="13" height="12" rx="2"/><path d="m16 10 5-3v10l-5-3"/>',
+      image:'<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9" r="1.5"/><path d="m21 15-5-5L5 20"/>',
+      target:'<circle cx="11" cy="13" r="8"/><circle cx="11" cy="13" r="4"/><path d="m21 3-9 9m4-9h5v5"/>',
+      layers:'<path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 12 9 5 9-5M3 16l9 5 9-5"/>',
+      phone:'<path d="M7 3h10a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z"/><path d="M10 18h4"/>',
+      globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18"/>',
+      rupee:'<path d="M5 4h14M5 9h14M7 4c7 0 7 9 0 9h-2l9 7"/>'
+    };
+    return '<svg class="rd-icon" viewBox="0 0 24 24" aria-hidden="true">'+(paths[kind]||paths.target)+'</svg>';
+  }
   function renderPlanPages(model,acceptance,wrapperClass){
     const client=model.client||{},plan=model.plan||{},terms=Array.isArray(model.terms)?model.terms:[];
     const branding=model.branding||{};
-    const logo=htmlEscape(location.origin+'/royal-full-logo.png');
+    const logo=htmlEscape(location.origin+'/royal-full-logo.png');\n    const footerLogo=htmlEscape(location.origin+'/royal-horizontal.png');
     const monthLabel=plan.monthLabel||plan.packageName||'Content Plan';
     const objectives=(plan.objectives||[]).length?(plan.objectives||[]).slice(0,6):['Content will be planned in consultation with the Client.'];
     const objectiveHtml=objectives.map(x=>'<li>'+htmlEscape(x)+'</li>').join('');
@@ -171,25 +186,25 @@
     const acceptedPhone=accepted?acceptance.phone:(client.phone||'');
     const termHtml=terms.map((term,index)=>'<div class="rd-term"><span class="rd-term-no">'+String(index+1).padStart(2,'0')+'</span><p>'+htmlEscape(term)+'</p></div>').join('');
     const brandPhones=(branding.phoneNumbers||['7019006750','9900644575']).join(', ');
-    const footer='<div class="rd-footer"><span>⌖ '+htmlEscape(branding.agencyName||'Royal Digital')+', '+htmlEscape(branding.location||'Bijapur')+'</span><span>☎ '+htmlEscape(brandPhones)+'</span><span>◎ '+htmlEscape(branding.instagram||'@royal_digital_26')+'</span><span>◉ '+htmlEscape(branding.website||'royaldigitalindia.com')+'</span></div>';
+    const footer='<div class="rd-footer"><img class="rd-footer-logo" src="'+footerLogo+'" alt="Royal Digital"><div class="rd-footer-details"><span>'+rdIcon('pin')+htmlEscape(branding.agencyName||'Royal Digital')+', '+htmlEscape(branding.location||'Bijapur')+'</span><span>'+rdIcon('phone')+htmlEscape(brandPhones)+'</span><span>'+rdIcon('instagram')+htmlEscape(branding.instagram||'@royal_digital_26')+'</span><span>'+rdIcon('globe')+htmlEscape(branding.website||'royaldigitalindia.com')+'</span></div></div>';
     const pageOne=
       '<section class="rd-doc-page rd-doc-page-one">'+
         '<div class="rd-page-one-header">'+
           '<div class="rd-logo-wrap"><img src="'+logo+'" alt="Royal Digital"><small>Creative Studio · Vijayapura</small></div>'+
           '<div class="rd-client-box"><small>CLIENT</small><h2>'+htmlEscape(client.businessName||'Client Name')+'</h2>'+
-          '<p>'+htmlEscape(client.address||'Business Address')+'</p><p>'+htmlEscape(client.instagramHandle||'')+'</p></div>'+
+          '<p>'+rdIcon('pin')+htmlEscape(client.address||'Business Address')+'</p><p>'+rdIcon('instagram')+htmlEscape(client.instagramHandle||'')+'</p></div>'+
         '</div>'+
         '<div class="rd-doc-title"><h1>Month Content Plan</h1><p>Monthly Content &amp; Creative Strategy</p></div>'+
         ((plan.clientType==='multiple'&&(plan.childOutlets||[]).length)?'<div class="rd-child-outlets"><strong>CHILD OUTLETS COVERED UNDER THIS AGREEMENT</strong><ul>'+(plan.childOutlets||[]).map(name=>'<li>'+htmlEscape(name)+'</li>').join('')+'</ul></div>':'')+
-        '<div class="rd-month-chip">▦ &nbsp;'+htmlEscape(monthLabel)+'</div>'+
+        '<div class="rd-month-chip">'+rdIcon('calendar')+htmlEscape(monthLabel)+'</div>'+
         '<div class="rd-plan-tables">'+
-          '<section class="rd-plan-table"><h2>▣ &nbsp; Video Content (Reels) — '+Number(plan.reelsCount||0)+'</h2><table><thead><tr><th>No.</th><th>Reel Concept</th></tr></thead><tbody>'+conceptRows(plan.videoConcepts,plan.reelsCount)+'</tbody></table></section>'+
-          '<section class="rd-plan-table"><h2>▧ &nbsp; Creative Posts — '+Number(plan.postsCount||0)+'</h2><table><thead><tr><th>No.</th><th>Post Concept</th></tr></thead><tbody>'+conceptRows(plan.postConcepts,plan.postsCount)+'</tbody></table></section>'+
+          '<section class="rd-plan-table"><h2>'+rdIcon('video')+'Video Content (Reels) — '+Number(plan.reelsCount||0)+'</h2><table><thead><tr><th>No.</th><th>Reel Concept</th></tr></thead><tbody>'+conceptRows(plan.videoConcepts,plan.reelsCount)+'</tbody></table></section>'+
+          '<section class="rd-plan-table"><h2>'+rdIcon('image')+'Creative Posts — '+Number(plan.postsCount||0)+'</h2><table><thead><tr><th>No.</th><th>Post Concept</th></tr></thead><tbody>'+conceptRows(plan.postConcepts,plan.postsCount)+'</tbody></table></section>'+
         '</div>'+
-        '<div class="rd-objective"><div class="rd-objective-title">◎ &nbsp; Objective</div><ul>'+objectiveHtml+'</ul></div>'+
+        '<div class="rd-objective"><div class="rd-objective-title">'+rdIcon('target')+'Objective</div><ul>'+objectiveHtml+'</ul></div>'+
         (plan.notes?'<div class="rd-extra-notes"><strong>Additional Notes:</strong> '+htmlEscape(plan.notes)+'</div>':'')+
-        '<div class="rd-total-bar"><span>▱ &nbsp; Total Deliverables</span><strong>'+Number(plan.reelsCount||0)+'</strong><span>Reels</span><i></i><strong>'+Number(plan.postsCount||0)+'</strong><span>Creative Posts</span></div>'+
-        '<div class="rd-fee-band"><div><small>'+(plan.billingFrequency==='monthly'?'Month Fee':'Plan Fee')+'</small><strong>'+moneyINR(plan.fee)+'</strong></div><div class="rd-period"><span>▦</span><div><small>Applicable for</small><strong>'+htmlEscape(monthLabel)+(plan.billingFrequency==='monthly'?' Only':'')+'</strong></div></div></div>'+
+        '<div class="rd-total-bar"><span>'+rdIcon('layers')+'Total Deliverables</span><strong>'+Number(plan.reelsCount||0)+'</strong><span>Reels</span><i></i><strong>'+Number(plan.postsCount||0)+'</strong><span>Creative Posts</span></div>'+
+        '<div class="rd-fee-band"><div><small>'+rdIcon('rupee')+(plan.billingFrequency==='monthly'?'Month Fee':'Plan Fee')+'</small><strong>'+moneyINR(plan.fee)+'</strong></div><div class="rd-period"><span>'+rdIcon('calendar')+'</span><div><small>Applicable for</small><strong>'+htmlEscape(monthLabel)+(plan.billingFrequency==='monthly'?' Only':'')+'</strong></div></div></div>'+
         '<div class="rd-production-credit"><span>Content Planning &amp; Production by</span><img src="'+logo+'" alt="Royal Digital"><small>Creative Studio · Vijayapura</small></div>'+
       '</section>';
     const pageTwo=
