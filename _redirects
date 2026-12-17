@@ -9,4 +9,4 @@
 /Admin /admin 301!
 /Admin/ /admin 301!
 /admin/ /admin 301!
-/client/ /client 301!
+/client/ /client.html 200
