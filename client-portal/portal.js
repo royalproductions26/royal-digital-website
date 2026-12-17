@@ -277,24 +277,36 @@
     };
     const addHeader=(pageTitle)=>{
       pdf.setFillColor(...dark);pdf.rect(0,0,W,2.5,'F');
-      if(headerLogo)pdf.addImage(headerLogo,'JPEG',L,7,54,18);
-      else txt('ROYAL DIGITAL',L,16,16,true,gold);
-      line(72,8,72,27,gold,.55);
-      txt('CLIENT',83,10,7,true,muted);
-      txt(client.businessName||'Client Name',83,18,15,true,[45,27,17]);
-      icon('pin',83,23);txt(client.address||'Business Address',87,23,7.3,true);
-      icon('instagram',83,31);txt(client.instagramHandle||'',89,31,7.3,false,muted);
-      txt(pageTitle,W-L,34,8,true,gold,'right');
-      line(L,37,R,37,gold,.45);
+      if(pageTitle==='MONTHLY CONTENT & CREATIVE STRATEGY'){
+        if(footerLogo)pdf.addImage(footerLogo,'JPEG',L,7,82,18);
+        else if(headerLogo)pdf.addImage(headerLogo,'JPEG',L,7,54,18);
+        line(99,7,99,28,gold,.55);
+        txt('CLIENT',106,10,7,true,muted);
+        txt(client.businessName||'Client Name',106,18,14,true,[45,27,17]);
+        icon('pin',106,23);txt(client.address||'Business Address',110,23,6.7,true);
+        icon('instagram',106,31);txt(client.instagramHandle||'',112,31,6.7,false,muted);
+        txt(pageTitle,W-L,34,8,true,gold,'right');
+        line(L,37,R,37,gold,.45);
+      } else {
+        if(footerLogo)pdf.addImage(footerLogo,'JPEG',W/2-38,5,76,16);
+        else if(headerLogo)pdf.addImage(headerLogo,'JPEG',W/2-27,5,54,18);
+        line(34,24,86,24,gold,.5);line(124,24,176,24,gold,.5);
+        txt(pageTitle,W/2,34,8,true,gold,'center');
+        line(L,37,R,37,gold,.45);
+      }
     };
     const addFooter=(pageNo)=>{
       line(L,282,R,282,[205,205,205],.3);
-      if(footerLogo)pdf.addImage(footerLogo,'JPEG',L,285,47,9);
-      const contactY=291;
-      icon('pin',62,contactY);txt((branding.agencyName||'Royal Digital')+', '+(branding.location||'Vijayapura'),70,contactY,5.2,true,muted);
-      icon('phone',112,contactY);txt((branding.phoneNumbers||[]).join(', '),118,contactY,5.2,false,muted);
-      icon('instagram',151,contactY);txt(branding.instagram||'@royal_digital_26',159,contactY,5.2,false,muted);
-      icon('globe',180,contactY);txt(branding.website||'royaldigitalindia.com',188,contactY,4.8,false,muted,'right');
+      if(pageNo>1){
+        const y=291;
+        const items=[
+          {x:14,kind:'pin',text:(branding.agencyName||'Royal Digital')+', '+(branding.location||'Vijayapura'),w:42},
+          {x:60,kind:'phone',text:(branding.phoneNumbers||[]).join(', '),w:43},
+          {x:108,kind:'instagram',text:branding.instagram||'@royal_digital_26',w:39},
+          {x:151,kind:'globe',text:branding.website||'royaldigitalindia.com',w:45}
+        ];
+        items.forEach(item=>{icon(item.kind,item.x,y);pdf.setFont('helvetica','normal');pdf.setFontSize(4.6);pdf.setTextColor(...muted);const lines=pdf.splitTextToSize(item.text,item.w-7);pdf.text(lines.slice(0,2),item.x+6,y-1);});
+      }
       txt(String(pageNo),W-L,278,6,false,muted,'right');
     };
     // PAGE 1 — visual monthly content plan
@@ -344,6 +356,10 @@
     txt('INR '+Number(plan.fee||0).toLocaleString('en-IN'),L+6,y+15,15,true,[65,35,18]);
     line(92,y+3,92,y+16,gold,.6);icon('calendar',103,y+10);
     txt('APPLICABLE FOR',115,y+7,7,false,muted);txt(plan.monthLabel||plan.packageName||'Selected period',115,y+14,10,true,dark);
+    // Page-one production credit sits in the intentional white space, matching the approved print layout.
+    txt('Content Planning & Production by',W/2,249,7.2,true,dark,'center');
+    if(footerLogo)pdf.addImage(footerLogo,'JPEG',W/2-34,253,68,15);
+    txt('Creative Studio · Vijayapura',W/2,271,6.2,false,muted,'center');
     addFooter(1);
     // PAGE 2 — agreement terms and acceptance record
     pdf.addPage();addHeader('AGREEMENT TERMS & ACCEPTANCE');
