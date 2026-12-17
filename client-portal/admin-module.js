@@ -617,9 +617,13 @@
         if((reportsCheck.data||[]).length){say('This client has reports. Deletion is blocked to protect report history.',true);return;}
         const ok=confirm('Permanently delete '+client.business_name+'? This removes the client login, branches, pending agreements and unused invitation links. This cannot be undone.');
         if(!ok)return;
-        const {error}=await db.from('portal_clients').delete().eq('id',client.id);
-        if(error)throw error;
-        await load();say('Client '+client.business_name+' deleted.');
+        // Pending/unaccepted agreements must be removed before the parent client because
+        // client_agreements.portal_client_id uses ON DELETE RESTRICT.
+        const {error:agreementDeleteError}=await db.from('client_agreements').delete().eq('portal_client_id',client.id);
+        if(agreementDeleteError)throw agreementDeleteError;
+        const {error:clientDeleteError}=await db.from('portal_clients').delete().eq('id',client.id);
+        if(clientDeleteError)throw clientDeleteError;
+        await load();say('Client '+client.business_name+' and its pending agreements deleted.');
       }catch(e){say(e.message,true);}return;
     }
     const statusButton=event.target.closest('[data-portal-status]');
