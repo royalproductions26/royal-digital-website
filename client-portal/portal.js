@@ -403,53 +403,35 @@
   }
   async function createAgreementPdf(agreement,name,phone){
     const model=parsePlanSnapshot(agreement.agreement_html_snapshot);
-    // Structured content plans use the direct jsPDF layout. Do not run them
-    // through html2canvas: mobile browsers were returning near-empty captures.
-    if(model)return await createVectorAgreementPdf(model,agreement,name,phone);
     const doc=document.createElement('div');
     if(model){
-      doc.className='rd-pdf-root';
-      doc.innerHTML=renderPlanPages(model,{name,phone,date:new Date().toISOString()},'rd-pdf-root-inner');
+      doc.className='rd-doc-preview-root';
+      doc.innerHTML=renderPlanPages(model,{name,phone,date:agreement.accepted_at||new Date().toISOString()},'rd-doc-preview-root',agreement.created_at);
     }else{
       doc.style.cssText='font-family:Arial,sans-serif;color:#171717;background:#fff;padding:24px;width:720px;line-height:1.55';
       const title=document.createElement('h1');title.textContent=agreement.title;
       const ref=document.createElement('p');ref.textContent='Agreement: '+agreement.agreement_number;
       const body=document.createElement('div');body.style.whiteSpace='pre-wrap';body.textContent=agreement.agreement_html_snapshot||'';
       const footer=document.createElement('p');footer.style.cssText='margin-top:28px;border-top:1px solid #999;padding-top:16px';
-      footer.textContent='Accepted electronically by: '+name+'\nMobile: '+phone+'\nAcceptance date: '+new Date().toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})+'\nAcceptance method: Website agreement acceptance (not Aadhaar eSign).';
+      footer.textContent='Accepted electronically by: '+name+'\\nMobile: '+phone+'\\nAcceptance date: '+new Date().toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})+'\\nAcceptance method: Website agreement acceptance (not Aadhaar eSign).';
       doc.append(title,ref,body,footer);
     }
-    // During first acceptance the native dialog is open and sits in the browser
-    // top layer, so render inside it. During PDF rebuild the dialog is closed;
-    // closed-dialog descendants are not rendered/capturable, so use document.body.
     const agreementDialog=document.getElementById('agreementDialog');
     const renderHost=agreementDialog?.open?agreementDialog:document.body;
     renderHost.appendChild(doc);
     try{
-      const images=Array.from(doc.querySelectorAll('img'));
-      await Promise.all(images.map(img=>img.complete?Promise.resolve():new Promise(resolve=>{img.onload=resolve;img.onerror=resolve;})));
-      const options=model?{
+      await Promise.all(Array.from(doc.querySelectorAll('img')).map(img=>img.complete?Promise.resolve():new Promise(resolve=>{img.onload=resolve;img.onerror=resolve;})));
+      if(!window.html2pdf)throw new Error('HTML PDF engine is not loaded. Refresh the portal and try again.');
+      const dataUri=await window.html2pdf().set({
         margin:0,filename:agreement.agreement_number+'.pdf',
-        image:{type:'jpeg',quality:.97},
-        html2canvas:{scale:1.6,useCORS:true,allowTaint:false,backgroundColor:'#ffffff',windowWidth:794,scrollY:0},
-        jsPDF:{unit:'mm',format:'a4',orientation:'portrait'},
-        pagebreak:{mode:['css','legacy']}
-      }:{
-        margin:10,filename:agreement.agreement_number+'.pdf',
-        image:{type:'jpeg',quality:.96},html2canvas:{scale:1.5,useCORS:true},
-        jsPDF:{unit:'mm',format:'a4',orientation:'portrait'}
-      };
-      const dataUri=await window.html2pdf().set(options).from(doc).outputPdf('datauristring');
-      let finalDataUri=dataUri;
-      let encoded=String(finalDataUri||'').split(',')[1]||'';
-      // If html2canvas returns a blank/near-empty document, build a text-based
-      // two-page PDF with jsPDF instead of saving a blank file.
-      if(model&&(!encoded||encoded.length<16000)){
-        finalDataUri=createVectorAgreementPdf(model,agreement,name,phone);
-        encoded=String(finalDataUri||'').split(',')[1]||'';
-      }
-      if(!encoded||encoded.length<1500)throw new Error('PDF could not be generated. No changes were saved. Please retry or contact Royal Digital.');
-      return finalDataUri;
+        image:{type:'jpeg',quality:.98},
+        html2canvas:{scale:2,useCORS:true,allowTaint:false,backgroundColor:'#ffffff',windowWidth:794,scrollY:0,logging:false},
+        jsPDF:{unit:'mm',format:'a4',orientation:'portrait',compress:true},
+        pagebreak:{mode:['css','legacy'],avoid:['.rd-term','.rd-signature-grid']}
+      }).from(doc).outputPdf('datauristring');
+      const encoded=String(dataUri||'').split(',')[1]||'';
+      if(!encoded||encoded.length<12000)throw new Error('HTML agreement PDF rendered blank or incomplete. No changes were saved. Please retry.');
+      return dataUri;
     }finally{doc.remove();}
   }
   function renderAgreements() {
