@@ -402,30 +402,33 @@
     if(!b64||b64.length<1500)throw new Error('PDF could not be generated. Please retry.');
     return data;
   }
-  async async function createAgreementPdf(agreement,name,phone){
+  async function createAgreementPdf(agreement,name,phone){
     const model=parsePlanSnapshot(agreement.agreement_html_snapshot);
-    if(model) return createVectorAgreementPdf(model,agreement,name,phone);
+    if(!model) throw new Error('The saved agreement template could not be read. No PDF was changed.');
+    const acceptedAt=agreement.accepted_at||new Date().toISOString();
+    const approvalAt=agreement.created_at||new Date().toISOString();
     const doc=document.createElement('div');
-    if(model){
-      doc.className='rd-pdf-root';
-      doc.innerHTML=renderPlanPages(model,{name,phone,date:agreement.accepted_at||new Date().toISOString()},'rd-pdf-root-inner',agreement.created_at);
-    }else{
-      doc.style.cssText='font-family:Arial,sans-serif;color:#171717;background:#fff;padding:24px;width:720px;line-height:1.55';
-      const title=document.createElement('h1');title.textContent=agreement.title;
-      const ref=document.createElement('p');ref.textContent='Agreement: '+agreement.agreement_number;
-      const body=document.createElement('div');body.style.whiteSpace='pre-wrap';body.textContent=agreement.agreement_html_snapshot||'';
-      const footer=document.createElement('p');footer.style.cssText='margin-top:28px;border-top:1px solid #999;padding-top:16px';
-      footer.textContent='Accepted electronically by: '+name+'\\nMobile: '+phone+'\\nAcceptance date: '+new Date().toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})+'\\nAcceptance method: Website agreement acceptance (not Aadhaar eSign).';
-      doc.append(title,ref,body,footer);
-    }
-    const agreementDialog=document.getElementById('agreementDialog');
-    const renderHost=agreementDialog?.open?agreementDialog:document.body;
+    doc.className='rd-pdf-root';
+    doc.innerHTML=renderPlanPages(
+      model,
+      {name:name||agreement.acceptance_name||agreement.client_name_snapshot||'',phone:phone||agreement.acceptance_phone||agreement.client_phone_snapshot||'',date:acceptedAt},
+      'rd-pdf-root-inner',
+      approvalAt
+    );
+    const renderHost=document.body;
+    doc.style.position='absolute';
+    doc.style.left='-10000px';
+    doc.style.top='0';
     renderHost.appendChild(doc);
     try{
-      await Promise.all(Array.from(doc.querySelectorAll('img')).map(img=>img.complete?Promise.resolve():new Promise(resolve=>{img.onload=resolve;img.onerror=resolve;})));
+      await Promise.all(Array.from(doc.querySelectorAll('img')).map(img=>{
+        if(img.complete&&img.naturalWidth>0)return Promise.resolve();
+        return new Promise(resolve=>{img.onload=resolve;img.onerror=resolve;});
+      }));
       if(!window.html2pdf)throw new Error('HTML PDF engine is not loaded. Refresh the portal and try again.');
       const dataUri=await window.html2pdf().set({
-        margin:0,filename:agreement.agreement_number+'.pdf',
+        margin:0,
+        filename:(agreement.agreement_number||'Royal-Digital-Agreement')+'.pdf',
         image:{type:'jpeg',quality:.98},
         html2canvas:{scale:2,useCORS:true,allowTaint:false,backgroundColor:'#ffffff',windowWidth:794,scrollY:0,logging:false},
         jsPDF:{unit:'mm',format:'a4',orientation:'portrait',compress:true},
