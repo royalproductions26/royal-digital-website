@@ -406,7 +406,7 @@
     const doc=document.createElement('div');
     if(model){
       doc.className='rd-pdf-root';
-      doc.innerHTML=renderPlanPages(model,{name,phone,date:agreement.accepted_at||new Date().toISOString()},'rd-pdf-root',agreement.created_at);
+      doc.innerHTML=renderPlanPages(model,{name,phone,date:agreement.accepted_at||new Date().toISOString()},'rd-pdf-root-inner',agreement.created_at);
     }else{
       doc.style.cssText='font-family:Arial,sans-serif;color:#171717;background:#fff;padding:24px;width:720px;line-height:1.55';
       const title=document.createElement('h1');title.textContent=agreement.title;
