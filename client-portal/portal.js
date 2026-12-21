@@ -252,7 +252,7 @@
     const client=model.client||{},plan=model.plan||{},branding=model.branding||{},terms=Array.isArray(model.terms)?model.terms:[];
     const headerLogo=await imageAsJpeg('royal-full-logo.png');
     const footerLogo=await imageAsJpeg('royal-horizontal.png');
-    const line=(x1,y1,x2,y2,color=[215,215,215],width=.25)=>{pdf.setDrawColor(...color);pdf.setLineWidth(width);pdf.line(x1,y1,x2,y2);};
+    const line=(x1,y1,x2,y2,color=[215,215,215],width=.25)=>{pdf.setDrawColor(...color);pdf.setLineWidth(width);pdf.line(x1,y1,x2,y2,'S');};
     const txt=(s,x,y,size=8,bold=false,color=dark,align)=>{pdf.setFont('helvetica',bold?'bold':'normal');pdf.setFontSize(size);pdf.setTextColor(...color);pdf.text(String(s??''),x,y,align?{align}:undefined);};
     const wrap=(s,x,y,max,size=8,bold=false,color=dark,leading=1.18)=>{
       pdf.setFont('helvetica',bold?'bold':'normal');pdf.setFontSize(size);pdf.setTextColor(...color);
@@ -261,22 +261,22 @@
     const rounded=(x,y,w,h,fill,rad=2)=>{pdf.setFillColor(...fill);pdf.roundedRect(x,y,w,h,rad,rad,'F');};
     const icon=(kind,x,y)=>{
       pdf.setDrawColor(...gold);pdf.setLineWidth(.8);
-      if(kind==='video'){pdf.roundedRect(x,y-3.1,5.7,4.4,.7,.7,'S');pdf.line(x+5.8,y-2.1,x+8.2,y-3.4);pdf.line(x+5.8,y-.2,x+8.2,y+1.2);pdf.line(x+8.2,y-3.4,x+8.2,y+1.2);}
+      if(kind==='video'){pdf.roundedRect(x,y-3.1,5.7,4.4,.7,.7,'S');pdf.line(x+5.8,y-2.1,x+8.2,y-3.4,'S');pdf.line(x+5.8,y-.2,x+8.2,y+1.2,'S');pdf.line(x+8.2,y-3.4,x+8.2,y+1.2,'S');}
       else if(kind==='photo'){pdf.rect(x,y-3.1,7.8,5.3,'S');pdf.circle(x+3.9,y-.5,1.5,'S');pdf.circle(x+6.2,y-2.1,.45,'S');}
-      else if(kind==='calendar'){pdf.roundedRect(x,y-3.5,7.2,6,.7,.7,'S');pdf.line(x,y-1.7,x+7.2,y-1.7);pdf.line(x+1.8,y-4.2,x+1.8,y-2.8);pdf.line(x+5.4,y-4.2,x+5.4,y-2.8);}
-      else if(kind==='target'){pdf.circle(x+3.5,y-.3,3.1,'S');pdf.circle(x+3.5,y-.3,1.6,'S');pdf.line(x+3.5,y-.3,x+7.3,y-4.1);}
+      else if(kind==='calendar'){pdf.roundedRect(x,y-3.5,7.2,6,.7,.7,'S');pdf.line(x,y-1.7,x+7.2,y-1.7,'S');pdf.line(x+1.8,y-4.2,x+1.8,y-2.8,'S');pdf.line(x+5.4,y-4.2,x+5.4,y-2.8,'S');}
+      else if(kind==='target'){pdf.circle(x+3.5,y-.3,3.1,'S');pdf.circle(x+3.5,y-.3,1.6,'S');pdf.line(x+3.5,y-.3,x+7.3,y-4.1,'S');}
       else if(kind==='layers'){
         // jsPDF line() accepts exactly four coordinate arguments.
         // Draw each side of the stacked-layers icon as a separate segment.
-        pdf.line(x,y-1.5,x+4,y+1);pdf.line(x+4,y+1,x+8,y-1.5);
-        pdf.line(x+8,y-1.5,x+4,y-4);pdf.line(x+4,y-4,x,y-1.5);
-        pdf.line(x,y-3.7,x+4,y-6.2);pdf.line(x+4,y-6.2,x+8,y-3.7);
+        pdf.line(x,y-1.5,x+4,y+1,'S');pdf.line(x+4,y+1,x+8,y-1.5,'S');
+        pdf.line(x+8,y-1.5,x+4,y-4,'S');pdf.line(x+4,y-4,x,y-1.5,'S');
+        pdf.line(x,y-3.7,x+4,y-6.2,'S');pdf.line(x+4,y-6.2,x+8,y-3.7,'S');
       }
-      else if(kind==='pin'){pdf.circle(x+2.1,y-2.0,1.35,'S');pdf.line(x+1.15,y-.9,x+2.1,y+1.1);pdf.line(x+3.05,y-.9,x+2.1,y+1.1);}
-      else if(kind==='phone'){pdf.roundedRect(x,y-4,4.5,7,.8,.8,'S');pdf.line(x+1.4,y+2,x+3.1,y+2);}
-      else if(kind==='globe'){pdf.circle(x+3.5,y-.5,3.1,'S');pdf.line(x+.4,y-.5,x+6.6,y-.5);pdf.ellipse(x+3.5,y-.5,1.4,3.1,'S');}
+      else if(kind==='pin'){pdf.circle(x+2.1,y-2.0,1.35,'S');pdf.line(x+1.15,y-.9,x+2.1,y+1.1,'S');pdf.line(x+3.05,y-.9,x+2.1,y+1.1,'S');}
+      else if(kind==='phone'){pdf.roundedRect(x,y-4,4.5,7,.8,.8,'S');pdf.line(x+1.4,y+2,x+3.1,y+2,'S');}
+      else if(kind==='globe'){pdf.circle(x+3.5,y-.5,3.1,'S');pdf.line(x+.4,y-.5,x+6.6,y-.5,'S');pdf.ellipse(x+3.5,y-.5,1.4,3.1,'S');}
       else if(kind==='instagram'){pdf.roundedRect(x,y-2.8,4.2,4.2,.85,.85,'S');pdf.circle(x+2.1,y-.7,1.05,'S');pdf.circle(x+3.35,y-1.95,.28,'S');}
-      else if(kind==='rupee'){pdf.line(x,y-3.5,x+5,y-3.5);pdf.line(x,y-1.2,x+5,y-1.2);pdf.line(x+1,y-3.5,x+5,y+2.5);}
+      else if(kind==='rupee'){pdf.line(x,y-3.5,x+5,y-3.5,'S');pdf.line(x,y-1.2,x+5,y-1.2,'S');pdf.line(x+1,y-3.5,x+5,y+2.5,'S');}
     };
     const sectionTitle=(label,kind,x,y,w)=>{
       rounded(x,y-5,w,10,dark,2);icon(kind,x+4,y);txt(label,x+15,y+1.1,10,true,[255,255,255]);
