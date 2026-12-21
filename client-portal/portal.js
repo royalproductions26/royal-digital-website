@@ -94,7 +94,7 @@
     state.clientId=account.portal_client_id;
     const [p,a,r,b]=await Promise.all([
       supabase.from('portal_clients').select('business_name,contact_name,status').eq('id',state.clientId).single(),
-      supabase.from('client_agreements').select('id,title,agreement_number,status,accepted_at,pdf_storage_path,agreement_html_snapshot,client_name_snapshot,client_phone_snapshot').eq('portal_client_id',state.clientId).order('created_at',{ascending:false}),
+      supabase.from('client_agreements').select('id,title,agreement_number,status,created_at,accepted_at,pdf_storage_path,agreement_html_snapshot,client_name_snapshot,client_phone_snapshot').eq('portal_client_id',state.clientId).order('created_at',{ascending:false}),
       supabase.from('client_reports').select('id,title,period_start,period_end,storage_path,file_name,branch_id').eq('portal_client_id',state.clientId).eq('status','published').order('period_start',{ascending:false}),
       supabase.from('client_branches').select('id,branch_name,address,phone,instagram_handle,status,display_order').eq('portal_client_id',state.clientId).order('display_order').order('branch_name')
     ]);
@@ -173,7 +173,7 @@
     };
     return '<svg class="rd-icon" viewBox="0 0 24 24" aria-hidden="true">'+(paths[kind]||paths.target)+'</svg>';
   }
-  function renderPlanPages(model,acceptance,wrapperClass){
+  function renderPlanPages(model,acceptance,wrapperClass,agreementIssuedAt){
     const client=model.client||{},plan=model.plan||{},terms=Array.isArray(model.terms)?model.terms:[];
     const branding=model.branding||{};
     const logo=htmlEscape(location.origin+'/royal-full-logo.png');
@@ -185,6 +185,7 @@
     const acceptedDate=accepted?new Date(acceptance.date||Date.now()).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'}):'To be completed on portal acceptance';
     const acceptedName=accepted?acceptance.name:(client.contactName||'');
     const acceptedPhone=accepted?acceptance.phone:(client.phone||'');
+    const agencyApprovedDate=agreementIssuedAt?new Date(agreementIssuedAt).toLocaleDateString('en-IN',{timeZone:'Asia/Kolkata'}):'Pre-approved';
     const termHtml=terms.map((term,index)=>'<div class="rd-term"><span class="rd-term-no">'+String(index+1).padStart(2,'0')+'</span><p>'+htmlEscape(term)+'</p></div>').join('');
     const brandPhones=(branding.phoneNumbers||['7019006750','9900644575']).join(', ');
     const footer='<div class="rd-footer"><img class="rd-footer-logo" src="'+footerLogo+'" alt="Royal Digital"><div class="rd-footer-details"><span>'+rdIcon('pin')+htmlEscape(branding.agencyName||'Royal Digital')+', '+htmlEscape(branding.location||'Bijapur')+'</span><span>'+rdIcon('phone')+htmlEscape(brandPhones)+'</span><span>'+rdIcon('instagram')+htmlEscape(branding.instagram||'@royal_digital_26')+'</span><span>'+rdIcon('globe')+htmlEscape(branding.website||'royaldigitalindia.com')+'</span></div></div>';
@@ -216,7 +217,7 @@
         '<div class="rd-acknowledgement"><h2>CLIENT ACKNOWLEDGEMENT &amp; SIGNATURES</h2><p>By accepting this agreement through the Royal Digital Client Portal, the Client confirms acceptance of the services, plan fee and Terms &amp; Conditions set out in this agreement.</p></div>'+
         '<div class="rd-signature-grid">'+
           '<div class="rd-signature-card"><h3>FOR THE CLIENT</h3><p><b>Name:</b> '+htmlEscape(acceptedName||client.contactName||'')+'</p><p><b>Mobile:</b> '+htmlEscape(acceptedPhone||client.phone||'')+'</p><p><b>Digital Acceptance:</b> '+(accepted?'Accepted via Client Portal':'Pending')+'</p><p><b>Date:</b> '+htmlEscape(acceptedDate)+'</p></div>'+
-          '<div class="rd-signature-card"><h3>FOR ROYAL DIGITAL</h3><p><b>Name:</b> Royal Digital, Bijapur</p><p><b>Signature:</b> __________________________</p><p><b>Date:</b> _______________________________</p><p><b>Agency:</b> Royal Digital</p></div>'+
+          '<div class="rd-signature-card"><h3>FOR ROYAL DIGITAL</h3><p><b>Name:</b> Royal Digital, Bijapur</p><p><b>Approval:</b> Pre-approved by Royal Digital</p><p><b>Date:</b> '+htmlEscape(agencyApprovedDate)+'</p><p><b>Status:</b> Agency approved</p></div>'+
         '</div>'+
         '<div class="rd-esign-note">This document records the Client’s portal-based electronic acceptance. It is not Aadhaar eSign or a third-party provider-verified digital signature.</div>'+
         footer+
@@ -246,6 +247,8 @@
     return window.jspdf.jsPDF;
   }
   async function createVectorAgreementPdf(model,agreement,name,phone){
+    const clientAcceptedAt=agreement.accepted_at||new Date().toISOString();
+    const agencyApprovedAt=agreement.created_at||new Date().toISOString();
     const JsPdf=await ensureJsPdfLoaded();
     const pdf=new JsPdf({unit:'mm',format:'a4',orientation:'portrait',compress:true});
     const W=210,H=297,L=12,R=198,CW=186,gold=[220,174,54],dark=[19,19,19],muted=[95,95,95];
@@ -382,12 +385,15 @@
     sectionTitle('Client Acknowledgement & Signatures','target',L,y,CW);y+=10;
     y=wrap('By accepting this agreement through the Royal Digital Client Portal, the Client confirms acceptance of the services, plan fee and Terms & Conditions set out in this agreement.',L,y,CW,7.5,false,dark)+5;
     const cardW=(CW-5)/2;
-    rounded(L,y,cardW,34,[247,247,247],2);rounded(L+cardW+5,y,cardW,34,[247,247,247],2);
+    rounded(L,y,cardW,42,[247,247,247],2);rounded(L+cardW+5,y,cardW,42,[247,247,247],2);
     txt('FOR THE CLIENT',L+4,y+6,8,true,dark);txt('Name: '+(name||client.contactName||''),L+4,y+13,7,false,dark);
     txt('Mobile: '+(phone||client.phone||''),L+4,y+19,7,false,dark);txt('Digital Acceptance: Accepted',L+4,y+25,6.4,true,[117,87,22]);
+    txt('Accepted on: '+new Date(clientAcceptedAt).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'}),L+4,y+32,5.8,false,muted);
     txt('FOR ROYAL DIGITAL',L+cardW+9,y+6,8,true,dark);txt('Name: Royal Digital, Vijayapura',L+cardW+9,y+13,7,false,dark);
-    txt('Signature: __________________',L+cardW+9,y+19,7,false,dark);txt('Date: ______________________',L+cardW+9,y+25,7,false,dark);
-    y+=40;wrap('This document records portal-based electronic acceptance. It is not Aadhaar eSign or a third-party provider-verified digital signature.',L,y,CW,6.5,false,muted);
+    txt('Approval: Pre-approved',L+cardW+9,y+20,6.5,true,[117,87,22]);
+    txt('Approval date: '+new Date(agencyApprovedAt).toLocaleDateString('en-IN',{timeZone:'Asia/Kolkata'}),L+cardW+9,y+27,5.8,false,muted);
+    txt('Status: Agency approved',L+cardW+9,y+34,5.8,false,muted);
+    y+=48;wrap('This document records portal-based electronic acceptance. It is not Aadhaar eSign or a third-party provider-verified digital signature.',L,y,CW,6.5,false,muted);
     addFooter(pdf.internal.getNumberOfPages());
     const data=pdf.output('datauristring');
     const b64=data.split(',')[1]||'';
@@ -485,7 +491,7 @@
       const a=state.agreements.find(x=>x.id===review.dataset.reviewAgreement); if(!a)return;
       state.activeAgreement=a; $('agreementTitle').textContent=a.title;
       const planSnapshot=parsePlanSnapshot(a.agreement_html_snapshot);
-      if(planSnapshot){$('agreementBody').classList.add('rd-doc-preview-host');$('agreementBody').innerHTML=renderPlanPages(planSnapshot,null,'rd-doc-preview-root');}
+      if(planSnapshot){$('agreementBody').classList.add('rd-doc-preview-host');$('agreementBody').innerHTML=renderPlanPages(planSnapshot,null,'rd-doc-preview-root',a.created_at);}
       else{$('agreementBody').classList.remove('rd-doc-preview-host');$('agreementBody').textContent=a.agreement_html_snapshot||'No agreement text found. Contact Royal Digital.';}
       $('acceptName').value=a.client_name_snapshot||''; $('acceptPhone').value=a.client_phone_snapshot||'';
       $('acceptForm').classList.remove('hidden'); $('agreementDialog').showModal();
