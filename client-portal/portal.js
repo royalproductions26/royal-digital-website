@@ -402,6 +402,30 @@
     if(!b64||b64.length<1500)throw new Error('PDF could not be generated. Please retry.');
     return data;
   }
+  async function createAgreementHtml(agreement,name,phone){
+    const model=parsePlanSnapshot(agreement.agreement_html_snapshot);
+    const doc=document.createElement('div');
+    if(model){
+      doc.className='rd-pdf-root';
+      doc.innerHTML=renderPlanPages(model,{
+        name:name||agreement.acceptance_name||agreement.client_name_snapshot||'',
+        phone:phone||agreement.acceptance_phone||agreement.client_phone_snapshot||'',
+        date:agreement.accepted_at||new Date().toISOString()
+      },'rd-pdf-root-inner',agreement.created_at);
+    }else{
+      doc.style.cssText='font-family:Arial,sans-serif;color:#171717;background:#fff;padding:24px;width:720px;line-height:1.55';
+      const title=document.createElement('h1');title.textContent=agreement.title;
+      const ref=document.createElement('p');ref.textContent='Agreement: '+agreement.agreement_number;
+      const body=document.createElement('div');body.style.whiteSpace='pre-wrap';body.textContent=agreement.agreement_html_snapshot||'';
+      const footer=document.createElement('p');footer.style.cssText='margin-top:28px;border-top:1px solid #999;padding-top:16px';
+      footer.textContent='Accepted electronically by: '+name+'\\nMobile: '+phone+'\\nAcceptance date: '+new Date(agreement.accepted_at||Date.now()).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})+'\\nAcceptance method: Website agreement acceptance (not Aadhaar eSign).';
+      doc.append(title,ref,body,footer);
+    }
+    const styleUrl=new URL('/client-portal/portal.css?v=20261215-branded-plan-pdf',location.origin).href;
+    const baseUrl=new URL('/',location.origin).href;
+    const googleFonts='https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Playfair+Display:wght@600;700;800&display=swap';
+    return '<!doctype html><html><head><meta charset="utf-8"><base href="'+baseUrl+'"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="'+googleFonts+'" rel="stylesheet"><link rel="stylesheet" href="'+styleUrl+'"><style>html,body{margin:0;padding:0;background:#fff!important}.rd-pdf-root{position:static!important;left:auto!important;top:auto!important;z-index:auto!important}</style></head><body>'+doc.outerHTML+'</body></html>';
+  }
   async function createAgreementPdf(agreement,name,phone){
     const model=parsePlanSnapshot(agreement.agreement_html_snapshot);
     // Restore the prior PDF flow: render the approved HTML template first,
@@ -485,8 +509,8 @@
       if(!a||a.status!=='accepted')return;
             rebuild.disabled=true;msg('dashboardMessage','Rebuilding your accepted agreement PDF…',false);
       try{
-        const dataUri=await createAgreementPdf(a,a.acceptance_name||a.client_name_snapshot||'',a.acceptance_phone||a.client_phone_snapshot||'');
-        await callFunction('accept-client-agreement',{action:'regenerate_pdf',agreement_id:a.id,acceptance_name:a.acceptance_name||a.client_name_snapshot||'',acceptance_phone:a.acceptance_phone||a.client_phone_snapshot||'',pdf_base64:dataUri.split(',')[1]});
+        const pdfHtml=await createAgreementHtml(a,a.acceptance_name||a.client_name_snapshot||'',a.acceptance_phone||a.client_phone_snapshot||'');
+        await callFunction('accept-client-agreement',{action:'regenerate_pdf',agreement_id:a.id,acceptance_name:a.acceptance_name||a.client_name_snapshot||'',acceptance_phone:a.acceptance_phone||a.client_phone_snapshot||'',pdf_html:pdfHtml});
         msg('dashboardMessage','PDF rebuilt successfully. Download the updated copy.',false);await afterAuth();
       }catch(err){msg('dashboardMessage',err.message,true);}
       finally{rebuild.disabled=false;}
@@ -516,8 +540,8 @@
     if(!name||!phone)return msg('acceptMessage','Enter your full name and mobile number.',true);
     $('acceptBtn').disabled=true; msg('acceptMessage','Preparing accepted agreement…',false);
     try {
-      const dataUri=await createAgreementPdf(state.activeAgreement,name,phone);
-      await callFunction('accept-client-agreement',{agreement_id:state.activeAgreement.id,acceptance_name:name,acceptance_phone:phone,acceptance_consent:true,pdf_base64:dataUri.split(',')[1]});
+      const pdfHtml=await createAgreementHtml(state.activeAgreement,name,phone);
+      await callFunction('accept-client-agreement',{agreement_id:state.activeAgreement.id,acceptance_name:name,acceptance_phone:phone,acceptance_consent:true,pdf_html:pdfHtml});
       $('agreementDialog').close(); msg('dashboardMessage','Agreement accepted. Your PDF is saved in your portal.',false); await afterAuth();
     } catch(e) { msg('acceptMessage',e.message,true); }
     finally { $('acceptBtn').disabled=false; }
