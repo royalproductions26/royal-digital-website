@@ -289,6 +289,7 @@
       if(pageTitle==='MONTHLY CONTENT & CREATIVE STRATEGY'){
         if(footerLogo)pdf.addImage(footerLogo,'JPEG',L,7,82,18);
         else if(headerLogo)pdf.addImage(headerLogo,'JPEG',L,7,54,18);
+        txt('Creative Studio · Vijayapura',L+41,29,6.2,false,muted,'center');
         line(99,7,99,28,gold,.55);
         txt('CLIENT',106,10,7,true,muted);
         txt(client.businessName||'Client Name',106,18,14,true,[45,27,17]);
