@@ -185,7 +185,7 @@
     const acceptedDate=accepted?new Date(acceptance.date||Date.now()).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'}):'To be completed on portal acceptance';
     const acceptedName=accepted?acceptance.name:(client.contactName||'');
     const acceptedPhone=accepted?acceptance.phone:(client.phone||'');
-    const agencyApprovedDate=agreementIssuedAt?new Date(agreementIssuedAt).toLocaleDateString('en-IN',{timeZone:'Asia/Kolkata'}):'Pre-approved';
+    const agencyApprovedDate=agreementIssuedAt?new Date(agreementIssuedAt).toLocaleString('en-IN',{timeZone:'Asia/Kolkata',dateStyle:'medium',timeStyle:'short'}):'Pre-approved';
     const termHtml=terms.map((term,index)=>'<div class="rd-term"><span class="rd-term-no">'+String(index+1).padStart(2,'0')+'</span><p>'+htmlEscape(term)+'</p></div>').join('');
     const brandPhones=(branding.phoneNumbers||['7019006750','9900644575']).join(', ');
     const footer='<div class="rd-footer"><img class="rd-footer-logo" src="'+footerLogo+'" alt="Royal Digital"><div class="rd-footer-details"><span>'+rdIcon('pin')+htmlEscape(branding.agencyName||'Royal Digital')+', '+htmlEscape(branding.location||'Bijapur')+'</span><span>'+rdIcon('phone')+htmlEscape(brandPhones)+'</span><span>'+rdIcon('instagram')+htmlEscape(branding.instagram||'@royal_digital_26')+'</span><span>'+rdIcon('globe')+htmlEscape(branding.website||'royaldigitalindia.com')+'</span></div></div>';
@@ -390,8 +390,8 @@
     txt('Mobile: '+(phone||client.phone||''),L+4,y+19,7,false,dark);txt('Digital Acceptance: Accepted',L+4,y+25,6.4,true,[117,87,22]);
     txt('Accepted on: '+new Date(clientAcceptedAt).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'}),L+4,y+32,5.8,false,muted);
     txt('FOR ROYAL DIGITAL',L+cardW+9,y+6,8,true,dark);txt('Name: Royal Digital, Vijayapura',L+cardW+9,y+13,7,false,dark);
-    txt('Approval: Pre-approved',L+cardW+9,y+20,6.5,true,[117,87,22]);
-    txt('Approval date: '+new Date(agencyApprovedAt).toLocaleDateString('en-IN',{timeZone:'Asia/Kolkata'}),L+cardW+9,y+27,5.8,false,muted);
+    txt('Approval: Pre-approved by Royal Digital',L+cardW+9,y+20,6.1,true,[117,87,22]);
+    txt('Approved on: '+new Date(agencyApprovedAt).toLocaleString('en-IN',{timeZone:'Asia/Kolkata',dateStyle:'medium',timeStyle:'short'}),L+cardW+9,y+27,5.3,false,muted);
     txt('Status: Agency approved',L+cardW+9,y+34,5.8,false,muted);
     y+=48;wrap('This document records portal-based electronic acceptance. It is not Aadhaar eSign or a third-party provider-verified digital signature.',L,y,CW,6.5,false,muted);
     addFooter(pdf.internal.getNumberOfPages());
