@@ -266,8 +266,10 @@
       else if(kind==='calendar'){pdf.roundedRect(x,y-3.5,7.2,6,.7,.7,'S');pdf.line(x,y-1.7,x+7.2,y-1.7);pdf.line(x+1.8,y-4.2,x+1.8,y-2.8);pdf.line(x+5.4,y-4.2,x+5.4,y-2.8);}
       else if(kind==='target'){pdf.circle(x+3.5,y-.3,3.1,'S');pdf.circle(x+3.5,y-.3,1.6,'S');pdf.line(x+3.5,y-.3,x+7.3,y-4.1);}
       else if(kind==='layers'){
-        pdf.line(x,y-1.5,x+4,y+1,x+8,y-1.5);pdf.line(x+8,y-1.5,x+4,y-4);
-        pdf.line(x+4,y-4,x,y-1.5);
+        // jsPDF line() accepts exactly four coordinate arguments.
+        // Draw each side of the stacked-layers icon as a separate segment.
+        pdf.line(x,y-1.5,x+4,y+1);pdf.line(x+4,y+1,x+8,y-1.5);
+        pdf.line(x+8,y-1.5,x+4,y-4);pdf.line(x+4,y-4,x,y-1.5);
         pdf.line(x,y-3.7,x+4,y-6.2);pdf.line(x+4,y-6.2,x+8,y-3.7);
       }
       else if(kind==='pin'){pdf.circle(x+2.1,y-2.0,1.35,'S');pdf.line(x+1.15,y-.9,x+2.1,y+1.1);pdf.line(x+3.05,y-.9,x+2.1,y+1.1);}
