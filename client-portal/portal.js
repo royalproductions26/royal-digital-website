@@ -416,21 +416,35 @@
       approvalAt
     );
     const renderHost=document.body;
-    doc.style.position='absolute';
-    doc.style.left='-10000px';
+    // html2canvas cannot reliably capture an element positioned thousands of pixels
+    // outside the mobile viewport. Keep the exact A4 HTML in the viewport while rendering.
+    doc.style.position='fixed';
+    doc.style.left='0';
     doc.style.top='0';
+    doc.style.width='210mm';
+    doc.style.zIndex='2147483647';
+    doc.style.pointerEvents='none';
+    doc.style.background='#ffffff';
     renderHost.appendChild(doc);
     try{
       await Promise.all(Array.from(doc.querySelectorAll('img')).map(img=>{
         if(img.complete&&img.naturalWidth>0)return Promise.resolve();
-        return new Promise(resolve=>{img.onload=resolve;img.onerror=resolve;});
+        return new Promise(resolve=>{
+          const done=()=>resolve();
+          img.addEventListener('load',done,{once:true});
+          img.addEventListener('error',done,{once:true});
+        });
       }));
+      if(document.fonts?.ready)await document.fonts.ready;
       if(!window.html2pdf)throw new Error('HTML PDF engine is not loaded. Refresh the portal and try again.');
+      // Force layout before html2canvas snapshots the two A4 pages.
+      doc.getBoundingClientRect();
+      await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
       const dataUri=await window.html2pdf().set({
         margin:0,
         filename:(agreement.agreement_number||'Royal-Digital-Agreement')+'.pdf',
         image:{type:'jpeg',quality:.98},
-        html2canvas:{scale:2,useCORS:true,allowTaint:false,backgroundColor:'#ffffff',windowWidth:794,scrollY:0,logging:false},
+        html2canvas:{scale:2,useCORS:true,allowTaint:false,backgroundColor:'#ffffff',windowWidth:794,windowHeight:1123,scrollX:0,scrollY:0,logging:false},
         jsPDF:{unit:'mm',format:'a4',orientation:'portrait',compress:true},
         pagebreak:{mode:['css','legacy'],avoid:['.rd-term','.rd-signature-grid']}
       }).from(doc).outputPdf('datauristring');
