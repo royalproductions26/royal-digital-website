@@ -287,8 +287,8 @@
     const addHeader=(pageTitle)=>{
       pdf.setFillColor(...dark);pdf.rect(0,0,W,2.5,'F');
       if(pageTitle==='MONTHLY CONTENT & CREATIVE STRATEGY'){
-        if(footerLogo)pdf.addImage(footerLogo,'JPEG',L,7,82,18);
-        else if(headerLogo)pdf.addImage(headerLogo,'JPEG',L,7,54,18);
+        if(headerLogo)pdf.addImage(headerLogo,'JPEG',L,7,82,18);
+        else if(footerLogo)pdf.addImage(footerLogo,'JPEG',L,7,82,18);
         txt('Creative Studio · Vijayapura',L+41,29,6.2,false,muted,'center');
         line(99,7,99,28,gold,.55);
         txt('CLIENT',106,10,7,true,muted);
@@ -298,8 +298,8 @@
         txt(pageTitle,W-L,34,8,true,gold,'right');
         line(L,37,R,37,gold,.45);
       } else {
-        if(footerLogo)pdf.addImage(footerLogo,'JPEG',W/2-38,5,76,16);
-        else if(headerLogo)pdf.addImage(headerLogo,'JPEG',W/2-27,5,54,18);
+        if(headerLogo)pdf.addImage(headerLogo,'JPEG',W/2-38,5,76,16);
+        else if(footerLogo)pdf.addImage(footerLogo,'JPEG',W/2-38,5,76,16);
         line(34,24,86,24,gold,.5);line(124,24,176,24,gold,.5);
         line(L,37,R,37,gold,.45);
       }
@@ -369,7 +369,8 @@
     txt('APPLICABLE FOR',115,y+7,7,false,muted);txt(plan.monthLabel||plan.packageName||'Selected period',115,y+14,10,true,dark);
     // Page-one production credit sits in the intentional white space, matching the approved print layout.
     txt('Content Planning & Production by',W/2,249,7.2,true,dark,'center');
-    if(footerLogo)pdf.addImage(footerLogo,'JPEG',W/2-34,253,68,15);
+    if(headerLogo)pdf.addImage(headerLogo,'JPEG',W/2-34,253,68,15);
+    else if(footerLogo)pdf.addImage(footerLogo,'JPEG',W/2-34,253,68,15);
     txt('Creative Studio · Vijayapura',W/2,271,6.2,false,muted,'center');
     addFooter(1);
     // PAGE 2 — agreement terms and acceptance record
