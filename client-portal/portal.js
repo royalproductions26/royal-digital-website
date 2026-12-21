@@ -403,55 +403,11 @@
     return data;
   }
   async function createAgreementPdf(agreement,name,phone){
+    // Use the existing vector jsPDF renderer for both first-time acceptance and rebuild.
+    // This avoids html2pdf/html2canvas viewport capture, which fails on mobile browsers.
     const model=parsePlanSnapshot(agreement.agreement_html_snapshot);
     if(!model) throw new Error('The saved agreement template could not be read. No PDF was changed.');
-    const acceptedAt=agreement.accepted_at||new Date().toISOString();
-    const approvalAt=agreement.created_at||new Date().toISOString();
-    const doc=document.createElement('div');
-    doc.className='rd-pdf-root';
-    doc.innerHTML=renderPlanPages(
-      model,
-      {name:name||agreement.acceptance_name||agreement.client_name_snapshot||'',phone:phone||agreement.acceptance_phone||agreement.client_phone_snapshot||'',date:acceptedAt},
-      'rd-pdf-root-inner',
-      approvalAt
-    );
-    const renderHost=document.body;
-    // html2canvas cannot reliably capture an element positioned thousands of pixels
-    // outside the mobile viewport. Keep the exact A4 HTML in the viewport while rendering.
-    doc.style.position='fixed';
-    doc.style.left='0';
-    doc.style.top='0';
-    doc.style.width='210mm';
-    doc.style.zIndex='2147483647';
-    doc.style.pointerEvents='none';
-    doc.style.background='#ffffff';
-    renderHost.appendChild(doc);
-    try{
-      await Promise.all(Array.from(doc.querySelectorAll('img')).map(img=>{
-        if(img.complete&&img.naturalWidth>0)return Promise.resolve();
-        return new Promise(resolve=>{
-          const done=()=>resolve();
-          img.addEventListener('load',done,{once:true});
-          img.addEventListener('error',done,{once:true});
-        });
-      }));
-      if(document.fonts?.ready)await document.fonts.ready;
-      if(!window.html2pdf)throw new Error('HTML PDF engine is not loaded. Refresh the portal and try again.');
-      // Force layout before html2canvas snapshots the two A4 pages.
-      doc.getBoundingClientRect();
-      await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
-      const dataUri=await window.html2pdf().set({
-        margin:0,
-        filename:(agreement.agreement_number||'Royal-Digital-Agreement')+'.pdf',
-        image:{type:'jpeg',quality:.98},
-        html2canvas:{scale:2,useCORS:true,allowTaint:false,backgroundColor:'#ffffff',windowWidth:794,windowHeight:1123,scrollX:0,scrollY:0,logging:false},
-        jsPDF:{unit:'mm',format:'a4',orientation:'portrait',compress:true},
-        pagebreak:{mode:['css','legacy'],avoid:['.rd-term','.rd-signature-grid']}
-      }).from(doc).outputPdf('datauristring');
-      const encoded=String(dataUri||'').split(',')[1]||'';
-      if(!encoded||encoded.length<12000)throw new Error('HTML agreement PDF rendered blank or incomplete. No changes were saved. Please retry.');
-      return dataUri;
-    }finally{doc.remove();}
+    return createVectorAgreementPdf(model,agreement,name,phone);
   }
   function renderAgreements() {
     const host=$('agreementsList');
