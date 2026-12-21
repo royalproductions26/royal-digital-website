@@ -195,6 +195,22 @@ main {max-width:1100px;margin:auto;padding:24px 16px}
  </form>
 </div>
 
+<div class="modal-backdrop" id="spotlightModal" aria-hidden="true">
+ <form class="content-modal" id="spotlightForm">
+  <h2 id="spotlightModalTitle">Add Spotlight Content</h2>
+  <p class="hint">Select the content type from the dropdown.</p>
+  <div class="field"><label for="spotlightType">Content Type</label><select id="spotlightType"><option value="video">Video</option><option value="announcement">Announcement</option></select></div>
+  <div class="field"><label for="spotlightTitle">Title</label><input id="spotlightTitle" required placeholder="Enter title"></div>
+  <div class="field"><label for="spotlightDescription">Description / Announcement Text</label><textarea id="spotlightDescription" placeholder="Enter description or announcement text"></textarea></div>
+  <div id="spotlightVideoFields">
+   <div class="field"><label for="spotlightSource">Video Source</label><select id="spotlightSource"><option value="youtube">YouTube</option><option value="instagram">Instagram Reel</option></select></div>
+   <div class="field"><label for="spotlightUrl">Video URL</label><input id="spotlightUrl" type="url" placeholder="Paste YouTube or Instagram URL"></div>
+  </div>
+  <label class="checkline"><input id="spotlightPublish" type="checkbox" checked> Publish this content now</label>
+  <div class="modal-actions"><button type="button" class="secondary" id="spotlightCancel">Cancel</button><button type="submit">Save Spotlight</button></div>
+ </form>
+</div>
+
 <script>
 const SUPABASE_URL = "https://kwczmrtgzuijunwkvkej.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_-O2kws00bL8L1nXiCVOlag_zhVa9mac";
@@ -306,19 +322,45 @@ document.getElementById('portfolioForm').addEventListener('submit',async e=>{
 
 function youtubeId(url){try{const u=new URL(url);if(u.hostname.includes('youtu.be'))return u.pathname.slice(1);if(u.hostname.includes('youtube.com'))return u.searchParams.get('v')||u.pathname.split('/').filter(Boolean).pop();}catch(e){}return ''; }
 function instagramPermalink(value){try{const u=new URL(value.trim());if(!['instagram.com','www.instagram.com'].includes(u.hostname.toLowerCase())||u.protocol!=='https:')return '';const parts=u.pathname.split('/').filter(Boolean);if(parts.length<2||!['p','reel','tv'].includes(parts[0]))return '';return 'https://www.instagram.com/'+parts[0]+'/'+encodeURIComponent(parts[1])+'/';}catch(e){return '';}}
-async function addSpotlightItem(){
- const type=prompt('Type VIDEO or ANNOUNCEMENT','VIDEO');if(!type)return;const t=type.trim().toLowerCase();if(!['video','announcement'].includes(t)){say('Enter VIDEO or ANNOUNCEMENT.');return;}
- const title=prompt('Title:');if(!title)return;const description=prompt('Description / announcement text (optional)','');if(description===null)return;
- const row={title,content_type:t,description,is_published:confirm('Publish now?'),is_highlight:currentTable==='highlights'};
- if(t==='video'){
-   const method=prompt('Video source: type YOUTUBE or INSTAGRAM','YOUTUBE');if(!method)return;
-   const source=method.trim().toLowerCase();
-   if(source==='youtube'){const url=prompt('YouTube video URL:');if(!url)return;if(!youtubeId(url)){say('Invalid YouTube URL.');return;}row.youtube_url=url.trim();row.video_url=url.trim();row.media_source='youtube';}
-   else if(source==='instagram'){const url=prompt('Public Instagram Reel URL:');if(!url)return;const permalink=instagramPermalink(url);if(!permalink){say('Invalid public Instagram Reel URL.');return;}row.instagram_url=permalink;row.media_source='instagram';}
-   else {say('Use YOUTUBE or INSTAGRAM. Video uploads are disabled.');return;}
- }
- const {error}=await db.from('spotlight_items').insert(row);if(error){say(error.message);return;}say('Spotlight content added.');loadRecords();
+function updateSpotlightFields(){
+ const isVideo=document.getElementById('spotlightType').value==='video';
+ document.getElementById('spotlightVideoFields').classList.toggle('hidden',!isVideo);
+ document.getElementById('spotlightUrl').required=isVideo;
 }
+function closeSpotlightModal(){const modal=document.getElementById('spotlightModal');modal.classList.remove('show');modal.setAttribute('aria-hidden','true');}
+function addSpotlightItem(){
+ document.getElementById('spotlightForm').reset();
+ document.getElementById('spotlightPublish').checked=true;
+ document.getElementById('spotlightModalTitle').textContent='Add '+(currentTable==='highlights'?'Highlight':'Spotlight')+' Content';
+ updateSpotlightFields();
+ const modal=document.getElementById('spotlightModal');modal.classList.add('show');modal.setAttribute('aria-hidden','false');
+}
+document.getElementById('spotlightType').addEventListener('change',updateSpotlightFields);
+document.getElementById('spotlightCancel').addEventListener('click',closeSpotlightModal);
+document.getElementById('spotlightModal').addEventListener('click',e=>{if(e.target.id==='spotlightModal')closeSpotlightModal();});
+document.getElementById('spotlightForm').addEventListener('submit',async e=>{
+ e.preventDefault();
+ const t=document.getElementById('spotlightType').value;
+ const title=document.getElementById('spotlightTitle').value.trim();
+ const description=document.getElementById('spotlightDescription').value.trim();
+ const row={title,content_type:t,description,is_published:document.getElementById('spotlightPublish').checked,is_highlight:currentTable==='highlights'};
+ if(t==='video'){
+  const source=document.getElementById('spotlightSource').value;
+  const url=document.getElementById('spotlightUrl').value.trim();
+  if(source==='youtube'){
+   if(!youtubeId(url)){say('Please enter a valid YouTube video URL.');return;}
+   row.youtube_url=url;row.video_url=url;row.media_source='youtube';
+  }else{
+   const permalink=instagramPermalink(url);
+   if(!permalink){say('Please enter a valid public Instagram Reel URL.');return;}
+   row.instagram_url=permalink;row.media_source='instagram';
+  }
+ }
+ closeSpotlightModal();say('Saving spotlight content...');
+ const {error}=await db.from('spotlight_items').insert(row);
+ if(error){say(error.message);return;}
+ say('Spotlight content added successfully.');loadRecords();
+});
 async function editItem(id){if(currentTable==='client_portfolio'){const {data,error}=await db.from('client_portfolio_items').select('*').eq('id',id).single();if(error){say(error.message);return;}const title=prompt('Title',data.title||'');if(title===null)return;const desc=prompt('Description',data.description||'');if(desc===null)return;const pub=confirm('Published? OK = yes, Cancel = draft');const changes={title,description:desc,is_published:pub};if(data.instagram_url){const url=prompt('Public Instagram URL (leave blank to remove)',data.instagram_url||'');if(url===null)return;if(url.trim()&&!instagramPermalink(url)){say('Invalid Instagram URL.');return;}changes.instagram_url=url.trim()?instagramPermalink(url):null;}else if(data.content_type==='video'&&data.youtube_url){const url=prompt('YouTube URL',data.youtube_url||'');if(url===null)return;if(!youtubeId(url)){say('Invalid YouTube URL.');return;}changes.youtube_url=url.trim();}const {error:e}=await db.from('client_portfolio_items').update(changes).eq('id',id);if(e){say(e.message);return;}say('Updated.');return loadRecords();}
  if(currentTable==='spotlight'||currentTable==='highlights'){
   const {data,error}=await db.from('spotlight_items').select('*').eq('id',id).single();if(error){say(error.message);return;}
