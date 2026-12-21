@@ -404,53 +404,56 @@
   }
   async function createAgreementPdf(agreement,name,phone){
     const model=parsePlanSnapshot(agreement.agreement_html_snapshot);
-    if(!model) throw new Error('The saved agreement template could not be read. No PDF was changed.');
-    const acceptedAt=agreement.accepted_at||new Date().toISOString();
-    const approvalAt=agreement.created_at||new Date().toISOString();
+    // Restore the prior PDF flow: render the approved HTML template first,
+    // then fall back to the established jsPDF renderer if mobile capture is blank.
+    if(!window.html2pdf)throw new Error('HTML PDF engine is not loaded. Refresh the portal and try again.');
     const doc=document.createElement('div');
-    doc.className='rd-pdf-root';
-    doc.innerHTML=renderPlanPages(
-      model,
-      {name:name||agreement.acceptance_name||agreement.client_name_snapshot||'',phone:phone||agreement.acceptance_phone||agreement.client_phone_snapshot||'',date:acceptedAt},
-      'rd-pdf-root-inner',
-      approvalAt
-    );
-    const renderHost=document.body;
-    // html2canvas cannot reliably capture an element positioned thousands of pixels
-    // outside the mobile viewport. Keep the exact A4 HTML in the viewport while rendering.
-    doc.style.position='fixed';
-    doc.style.left='0';
-    doc.style.top='0';
-    doc.style.width='210mm';
-    doc.style.zIndex='2147483647';
-    doc.style.pointerEvents='none';
-    doc.style.background='#ffffff';
+    if(model){
+      doc.className='rd-pdf-root';
+      doc.innerHTML=renderPlanPages(
+        model,
+        {name:name||agreement.acceptance_name||agreement.client_name_snapshot||'',phone:phone||agreement.acceptance_phone||agreement.client_phone_snapshot||'',date:agreement.accepted_at||new Date().toISOString()},
+        'rd-pdf-root-inner',
+        agreement.created_at
+      );
+    }else{
+      doc.style.cssText='font-family:Arial,sans-serif;color:#171717;background:#fff;padding:24px;width:720px;line-height:1.55';
+      const title=document.createElement('h1');title.textContent=agreement.title;
+      const ref=document.createElement('p');ref.textContent='Agreement: '+agreement.agreement_number;
+      const body=document.createElement('div');body.style.whiteSpace='pre-wrap';body.textContent=agreement.agreement_html_snapshot||'';
+      const footer=document.createElement('p');footer.style.cssText='margin-top:28px;border-top:1px solid #999;padding-top:16px';
+      footer.textContent='Accepted electronically by: '+name+'\\nMobile: '+phone+'\\nAcceptance date: '+new Date(agreement.accepted_at||Date.now()).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})+'\\nAcceptance method: Website agreement acceptance (not Aadhaar eSign).';
+      doc.append(title,ref,body,footer);
+    }
+    const agreementDialog=document.getElementById('agreementDialog');
+    const renderHost=agreementDialog?.open?agreementDialog:document.body;
     renderHost.appendChild(doc);
     try{
       await Promise.all(Array.from(doc.querySelectorAll('img')).map(img=>{
         if(img.complete&&img.naturalWidth>0)return Promise.resolve();
-        return new Promise(resolve=>{
-          const done=()=>resolve();
-          img.addEventListener('load',done,{once:true});
-          img.addEventListener('error',done,{once:true});
-        });
+        return new Promise(resolve=>{img.onload=resolve;img.onerror=resolve;});
       }));
       if(document.fonts?.ready)await document.fonts.ready;
-      if(!window.html2pdf)throw new Error('HTML PDF engine is not loaded. Refresh the portal and try again.');
-      // Force layout before html2canvas snapshots the two A4 pages.
-      doc.getBoundingClientRect();
-      await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
-      const dataUri=await window.html2pdf().set({
-        margin:0,
-        filename:(agreement.agreement_number||'Royal-Digital-Agreement')+'.pdf',
-        image:{type:'jpeg',quality:.98},
-        html2canvas:{scale:2,useCORS:true,allowTaint:false,backgroundColor:'#ffffff',windowWidth:794,windowHeight:1123,scrollX:0,scrollY:0,logging:false},
-        jsPDF:{unit:'mm',format:'a4',orientation:'portrait',compress:true},
-        pagebreak:{mode:['css','legacy'],avoid:['.rd-term','.rd-signature-grid']}
-      }).from(doc).outputPdf('datauristring');
-      const encoded=String(dataUri||'').split(',')[1]||'';
-      if(!encoded||encoded.length<12000)throw new Error('HTML agreement PDF rendered blank or incomplete. No changes were saved. Please retry.');
-      return dataUri;
+      const options=model?{
+        margin:0,filename:(agreement.agreement_number||'Royal-Digital-Agreement')+'.pdf',
+        image:{type:'jpeg',quality:.97},
+        html2canvas:{scale:1.6,useCORS:true,allowTaint:false,backgroundColor:'#ffffff',windowWidth:794,scrollY:0,logging:false},
+        jsPDF:{unit:'mm',format:'a4',orientation:'portrait'},
+        pagebreak:{mode:['css','legacy']}
+      }:{
+        margin:10,filename:(agreement.agreement_number||'Royal-Digital-Agreement')+'.pdf',
+        image:{type:'jpeg',quality:.96},html2canvas:{scale:1.5,useCORS:true},
+        jsPDF:{unit:'mm',format:'a4',orientation:'portrait'}
+      };
+      const dataUri=await window.html2pdf().set(options).from(doc).outputPdf('datauristring');
+      let finalDataUri=dataUri;
+      let encoded=String(finalDataUri||'').split(',')[1]||'';
+      if(model&&(!encoded||encoded.length<16000)){
+        finalDataUri=await createVectorAgreementPdf(model,agreement,name,phone);
+        encoded=String(finalDataUri||'').split(',')[1]||'';
+      }
+      if(!encoded||encoded.length<1500)throw new Error('PDF could not be generated. No changes were saved. Please retry.');
+      return finalDataUri;
     }finally{doc.remove();}
   }
   function renderAgreements() {
