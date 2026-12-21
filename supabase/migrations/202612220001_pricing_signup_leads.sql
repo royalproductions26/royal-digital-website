@@ -108,12 +108,6 @@ create policy "Users read own pricing lead"
   on public.pricing_leads for select to authenticated
   using (auth.uid() = user_id);
 
-drop policy if exists "Users update own pricing lead" on public.pricing_leads;
-create policy "Users update own pricing lead"
-  on public.pricing_leads for update to authenticated
-  using (auth.uid() = user_id)
-  with check (auth.uid() = user_id);
-
 drop policy if exists "Admin manages pricing leads" on public.pricing_leads;
 create policy "Admin manages pricing leads"
   on public.pricing_leads for all to authenticated
@@ -136,7 +130,7 @@ create policy "Admin manages plan activity"
   using (auth.uid() = '5fcfd7f7-49b9-4a92-92ef-3cce22f1b8c7'::uuid)
   with check (auth.uid() = '5fcfd7f7-49b9-4a92-92ef-3cce22f1b8c7'::uuid);
 
-grant select, insert, update on public.pricing_leads to authenticated;
+grant select, insert on public.pricing_leads to authenticated;
 grant select, insert on public.pricing_lead_events to authenticated;
 grant usage, select on sequence public.pricing_lead_events_id_seq to authenticated;
 
