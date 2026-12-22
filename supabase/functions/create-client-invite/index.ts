@@ -70,7 +70,7 @@ Deno.serve(async(req:Request)=>{
    if(publicClientError||!publicClient)return json({error:'The selected Our Clients entry could not be found.'},404);
  }
  if(existingClientId){
-   const {data,error}=await admin.from('portal_clients').select('id,business_name,contact_name,email,phone,address,instagram_handle,status').eq('id',existingClientId).maybeSingle();
+   const {data,error}=await admin.from('portal_clients').select('id,business_name,contact_name,email,phone,address,instagram_handle,public_client_id,status').eq('id',existingClientId).maybeSingle();
    if(error||!data)return json({error:'The selected existing client could not be found.'},404);
    existingClient=data;
    if(publicClientId&&Number(existingClient.public_client_id||0)!==publicClientId)return json({error:'The selected portal profile is not linked to this Our Clients entry.'},400);
