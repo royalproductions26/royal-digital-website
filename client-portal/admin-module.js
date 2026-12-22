@@ -377,9 +377,12 @@
       document.getElementById('rdPosts').value=String(Number(plan.postsCount??6));
       document.getElementById('rdFee').value=String(plan.fee??client.package_price??'');
       document.getElementById('rdPackageLabel').value=plan.packageName||client.package_name||'Monthly Content Plan';
-      populatePlanRows('video',plan.videoConcepts||[],Number(plan.reelsCount??4));
-      populatePlanRows('post',plan.postConcepts||[],Number(plan.postsCount??6));
-        setObjectives(plan.objectives);
+      document.getElementById('rdVideoDetailMode').value=plan.videoDetailMode==='not_required'?'not_required':'required';
+      document.getElementById('rdPostDetailMode').value=plan.postDetailMode==='not_required'?'not_required':'required';
+      toggleDetailRows();
+      populatePlanRows('video',plan.videoDetailMode==='not_required'?[]:(plan.videoConcepts||[]),Number(plan.reelsCount??4));
+      populatePlanRows('post',plan.postDetailMode==='not_required'?[]:(plan.postConcepts||[]),Number(plan.postsCount??6));
+      setObjectives(plan.objectives);
       document.getElementById('rdNotes').value=plan.notes||'';
       document.getElementById('rdMonth').disabled=billing!=='monthly';
       document.getElementById('rdYear').disabled=billing!=='monthly';
