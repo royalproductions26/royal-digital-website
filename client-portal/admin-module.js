@@ -64,9 +64,12 @@
       const rows=Array.from(agreements.values());
       box.innerHTML=nav+(rows.length?rows.map(a=>{
         const c=clientRecords.get(a.portal_client_id)||{};
+        const publicClient=c.public_client_id?publicClientRecords.get(String(c.public_client_id)):null;
+        const clientLogo=publicClient&&publicClient.logo_url?'<img src="'+esc(publicClient.logo_url)+'" alt="" style="width:76px;height:76px;object-fit:contain;border-radius:12px;background:#080808;border:1px solid #3d3d3d;padding:5px;flex:0 0 76px">':'<div class="video-thumb" style="width:76px;height:76px;flex:0 0 76px;font-size:22px">RD</div>';
+        const clientName=c.business_name||publicClient&&publicClient.name||a.client_name_snapshot||'Client';
         const edit=a.status==='invited'&&!a.accepted_at&&!a.pdf_storage_path?'<button class="secondary" data-portal-edit="'+esc(a.id)+'">Edit</button>':'';
         const pdf=a.status==='accepted'&&a.pdf_storage_path?'<button class="secondary" data-portal-pdf="'+esc(a.id)+'">Download PDF</button>':'';
-        return '<div class="item"><div class="item-info"><div class="video-thumb">AG</div><div><strong>'+esc(a.title||'Service Agreement')+'</strong><small>'+esc(c.business_name||'Client')+' · '+esc(a.client_email_snapshot||c.email||'')+'</small><small>'+esc(a.agreement_number)+' · '+esc(a.status)+'</small></div></div><div class="actions">'+edit+pdf+'</div></div>';
+        return '<div class="item"><div style="display:flex;align-items:center;gap:14px;margin-bottom:12px;min-width:0">'+clientLogo+'<div style="min-width:0"><strong style="display:block;font-size:21px;line-height:1.25;color:#fff;font-weight:800">'+esc(clientName)+'</strong><small style="display:block;margin-top:4px">'+esc(a.client_email_snapshot||c.email||'')+'</small></div></div><div style="border-top:1px solid #333;padding-top:10px;margin-left:0"><small style="display:block;color:#aaa;font-size:12px;text-transform:uppercase;letter-spacing:.06em">Agreement</small><strong style="display:block;font-size:14px;line-height:1.35;color:#ddd;font-weight:600;margin-top:3px">'+esc(a.title||'Service Agreement')+'</strong><small style="display:block;margin-top:5px">'+esc(a.agreement_number)+' · '+esc(a.status)+'</small></div><div class="actions">'+edit+pdf+'</div></div>';
       }).join(''):'<div class="empty">No agreements found.</div>'); return;
     }
     if(portalView==='reports') {
@@ -96,7 +99,7 @@
         db.from('client_reports').select('id,portal_client_id,title,period_start,period_end,storage_path,file_name,status,published_at,created_at,branch_id').order('created_at',{ascending:false}),
         db.from('client_invites').select('id,portal_client_id,agreement_id,invite_email,expires_at,used_at,revoked_at,created_at').order('created_at',{ascending:false}),
         db.from('client_branches').select('id,portal_client_id,branch_name,address,status,display_order,source_client_id').order('display_order'),
-        db.from('clients').select('id,name').order('display_order',{ascending:true})
+        db.from('clients').select('id,name,logo_url').order('display_order',{ascending:true})
       ]);
       for(const result of [cr,ar,rr,ir,br,pr]) if(result.error) throw result.error;
       agreements=new Map((ar.data||[]).map(a=>[a.id,a]));
