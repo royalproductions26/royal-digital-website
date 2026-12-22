@@ -91,7 +91,7 @@
     try {
       await ensureAdmin();
       const [cr,ar,rr,ir,br,pr]=await Promise.all([
-        db.from('portal_clients').select('id,business_name,contact_name,email,phone,address,instagram_handle,package_name,package_price,package_frequency,package_details,service_start_date,service_end_date,status,created_at').order('created_at',{ascending:false}),
+        db.from('portal_clients').select('id,business_name,contact_name,email,phone,address,instagram_handle,public_client_id,package_name,package_price,package_frequency,package_details,service_start_date,service_end_date,status,created_at').order('created_at',{ascending:false}),
         db.from('client_agreements').select('id,portal_client_id,agreement_number,title,status,pdf_storage_path,accepted_at,viewed_at,template_id,package_snapshot,agreement_html_snapshot,client_name_snapshot,client_email_snapshot,client_phone_snapshot,created_at').order('created_at',{ascending:false}),
         db.from('client_reports').select('id,portal_client_id,title,period_start,period_end,storage_path,file_name,status,published_at,created_at,branch_id').order('created_at',{ascending:false}),
         db.from('client_invites').select('id,portal_client_id,agreement_id,invite_email,expires_at,used_at,revoked_at,created_at').order('created_at',{ascending:false}),
