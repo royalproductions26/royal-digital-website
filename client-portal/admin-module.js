@@ -13,6 +13,8 @@
   let active = false;
   let agreements = new Map();
   let clientRecords = new Map();
+  let publicClientRecords = new Map();
+  let selectedPublicClientId = null;
   let editingPortalRecord = null;
   const esc = value => String(value == null ? '' : value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   function say(text, error) { message.textContent = text; message.style.color = error ? '#e08b8b' : '#d4af37'; }
@@ -88,16 +90,18 @@
     box.textContent = 'Loading client portal records…';
     try {
       await ensureAdmin();
-      const [cr,ar,rr,ir,br]=await Promise.all([
-        db.from('portal_clients').select('id,business_name,contact_name,email,phone,address,instagram_handle,package_name,package_price,package_frequency,package_details,service_start_date,service_end_date,status,created_at').order('created_at',{ascending:false}),
+      const [cr,ar,rr,ir,br,pr]=await Promise.all([
+        db.from('portal_clients').select('id,business_name,contact_name,email,phone,address,instagram_handle,public_client_id,package_name,package_price,package_frequency,package_details,service_start_date,service_end_date,status,created_at').order('created_at',{ascending:false}),
         db.from('client_agreements').select('id,portal_client_id,agreement_number,title,status,pdf_storage_path,accepted_at,viewed_at,template_id,package_snapshot,agreement_html_snapshot,client_name_snapshot,client_email_snapshot,client_phone_snapshot,created_at').order('created_at',{ascending:false}),
         db.from('client_reports').select('id,portal_client_id,title,period_start,period_end,storage_path,file_name,status,published_at,created_at,branch_id').order('created_at',{ascending:false}),
         db.from('client_invites').select('id,portal_client_id,agreement_id,invite_email,expires_at,used_at,revoked_at,created_at').order('created_at',{ascending:false}),
-        db.from('client_branches').select('id,portal_client_id,branch_name,address,status,display_order,source_client_id').order('display_order')
+        db.from('client_branches').select('id,portal_client_id,branch_name,address,status,display_order,source_client_id').order('display_order'),
+        db.from('clients').select('id,name').order('display_order',{ascending:true})
       ]);
-      for(const result of [cr,ar,rr,ir,br]) if(result.error) throw result.error;
+      for(const result of [cr,ar,rr,ir,br,pr]) if(result.error) throw result.error;
       agreements=new Map((ar.data||[]).map(a=>[a.id,a]));
       clientRecords=new Map((cr.data||[]).map(c=>[c.id,c]));
+      publicClientRecords=new Map((pr.data||[]).map(c=>[String(c.id),c]));
       portalReports=rr.data||[];
       portalInvites=ir.data||[];
       branchRecords=br.data||[];
@@ -228,23 +232,27 @@
     const existing=document.getElementById('rdRecordMode').value==='existing';
     document.getElementById('rdExistingClientWrap').style.display=existing?'block':'none';
     ['rdBusiness','rdContact','rdEmail','rdPhone'].forEach(id=>{const el=document.getElementById(id);el.readOnly=existing;});
-    if(!existing){document.getElementById('rdExistingClient').value='';}
+    if(!existing){document.getElementById('rdExistingClient').value='';selectedPublicClientId=null;['rdBusiness','rdContact','rdEmail','rdPhone'].forEach(id=>document.getElementById(id).readOnly=false);}
     else populateExistingClientOptions();
   }
   function populateExistingClientOptions(){
     const select=document.getElementById('rdExistingClient');
     const current=select.value;
-    select.innerHTML='<option value="">Select a client</option>'+Array.from(clientRecords.values()).sort((a,b)=>String(a.business_name||'').localeCompare(String(b.business_name||''))).map(c=>'<option value="'+esc(c.id)+'">'+esc(c.business_name)+' · '+esc(c.email)+'</option>').join('');
-    if(current&&clientRecords.has(current))select.value=current;
+    select.innerHTML='<option value="">Select from Our Clients</option>'+Array.from(publicClientRecords.values()).map(p=>{
+      const linked=Array.from(clientRecords.values()).find(c=>String(c.public_client_id||'')===String(p.id));
+      return '<option value="'+esc(p.id)+'">'+esc(p.name)+(linked?' · Portal linked':' · Portal setup needed')+'</option>';
+    }).join('');
+    if(current&&publicClientRecords.has(current))select.value=current;
   }
   function fillExistingClient(id){
-    const c=clientRecords.get(id);if(!c)return;
-    document.getElementById('rdBusiness').value=c.business_name||'';
-    document.getElementById('rdContact').value=c.contact_name||'';
-    document.getElementById('rdEmail').value=c.email||'';
-    document.getElementById('rdPhone').value=c.phone||'';
-    document.getElementById('rdAddress').value=c.address||'';
-    document.getElementById('rdInstagram').value=c.instagram_handle||'';
+    const p=publicClientRecords.get(String(id));if(!p)return;
+    selectedPublicClientId=Number(p.id);
+    const c=Array.from(clientRecords.values()).find(x=>String(x.public_client_id||'')===String(p.id));
+    const fields={rdBusiness:c?.business_name||p.name,rdContact:c?.contact_name||'',rdEmail:c?.email||'',rdPhone:c?.phone||'',rdAddress:c?.address||'',rdInstagram:c?.instagram_handle||''};
+    Object.entries(fields).forEach(([key,value])=>document.getElementById(key).value=value);
+    ['rdBusiness','rdContact','rdEmail','rdPhone'].forEach(key=>{document.getElementById(key).readOnly=!!c;});
+    const note=document.querySelector('#rdExistingClientWrap .rdp-note');
+    if(note)note.textContent=c?'Linked portal profile found. A separate agreement will be created under this client login.':'This Our Clients entry has no portal profile yet. Add contact, email and phone below; a portal profile will be linked automatically when the agreement is created.';
   }
   function toggleDetailRows(){
     const video=document.getElementById('rdVideoDetailMode').value==='required';
@@ -471,11 +479,14 @@
         return;
       }
       const recordMode=document.getElementById('rdRecordMode').value;
-      const existingPortalClientId=recordMode==='existing'?document.getElementById('rdExistingClient').value:null;
-      if(recordMode==='existing'&&!existingPortalClientId)throw new Error('Select an existing client first.');
+      const selectedPublicClientIdValue=recordMode==='existing'?Number(document.getElementById('rdExistingClient').value)||null:null;
+      const linkedPortalClient=selectedPublicClientIdValue?Array.from(clientRecords.values()).find(c=>String(c.public_client_id||'')===String(selectedPublicClientIdValue)):null;
+      const existingPortalClientId=linkedPortalClient?.id||null;
+      if(recordMode==='existing'&&!selectedPublicClientIdValue)throw new Error('Select a client from Our Clients first.');
       say(recordMode==='existing'?'Creating a new agreement for the existing client…':'Creating client and agreement invitation…');
       const result=await db.functions.invoke('create-client-invite',{body:{
         existing_portal_client_id:existingPortalClientId,
+        public_client_id:selectedPublicClientIdValue,
         client:{business_name:business,contact_name:contact,email,phone,address,instagram_handle:instagram,package_name:packageName,package_price:fee,package_frequency:billingFrequency,package_details:{deliverables:['Video Content (Reels): '+reelsCount,'Creative Posts: '+postsCount,...videoConcepts,...postConcepts],plan}},
         agreement:{title:'Royal Digital Month Content Plan & Service Agreement',plan},
         portal_origin:location.origin
@@ -483,7 +494,7 @@
       if(result.error)throw result.error;
       const data=result.data;
       if(!data||!data.success||!data.invite_url)throw new Error(data&&data.error?data.error:'Invitation link was not created.');
-      if(branchRows.length&&recordMode==='new'){
+      if(branchRows.length&&!existingPortalClientId){
         const parent=await db.from('portal_clients').select('id').eq('email',email).single();
         if(parent.error||!parent.data)throw new Error('Invitation created, but the parent client could not be located to save branch locations: '+(parent.error?.message||'Client not found.'));
         const savedBranches=await db.from('client_branches').insert(branchRows.map(x=>({...x,portal_client_id:parent.data.id})));

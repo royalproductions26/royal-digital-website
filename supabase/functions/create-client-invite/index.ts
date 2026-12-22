@@ -63,11 +63,17 @@ Deno.serve(async(req:Request)=>{
  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return json({error:'Enter a valid email.'},400);
  if(terms.length>60000)return json({error:'Agreement text is too long.'},400);
  const existingClientId=String(body?.existing_portal_client_id||'').trim();
+ const publicClientId=Number(body?.public_client_id)||null;
  let existingClient:any=null;
+ if(publicClientId){
+   const {data:publicClient,error:publicClientError}=await admin.from('clients').select('id,name').eq('id',publicClientId).maybeSingle();
+   if(publicClientError||!publicClient)return json({error:'The selected Our Clients entry could not be found.'},404);
+ }
  if(existingClientId){
-   const {data,error}=await admin.from('portal_clients').select('id,business_name,contact_name,email,phone,address,instagram_handle,status').eq('id',existingClientId).maybeSingle();
+   const {data,error}=await admin.from('portal_clients').select('id,business_name,contact_name,email,phone,address,instagram_handle,public_client_id,status').eq('id',existingClientId).maybeSingle();
    if(error||!data)return json({error:'The selected existing client could not be found.'},404);
    existingClient=data;
+   if(publicClientId&&Number(existingClient.public_client_id||0)!==publicClientId)return json({error:'The selected portal profile is not linked to this Our Clients entry.'},400);
    if(String(existingClient.email||'').toLowerCase()!==email)return json({error:'The selected client email does not match the agreement email.'},400);
    if(existingClient.status==='closed')return json({error:'This client is closed. Reopen the client before creating a new agreement.'},400);
  }else{
@@ -95,6 +101,7 @@ Deno.serve(async(req:Request)=>{
  }else{
    const {data:newClient,error:clientError}=await admin.from('portal_clients').insert({
      business_name:business,contact_name:contact,email,phone,address:c.address||null,instagram_handle:c.instagram_handle||null,
+     public_client_id:publicClientId,
      package_name:packageData.package_name||null,package_price:packageData.package_price,package_frequency:packageData.package_frequency,
      package_details:packageData.package_details,service_start_date:packageData.service_start_date,service_end_date:packageData.service_end_date,
      status:'invited',created_by:user.id
