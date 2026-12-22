@@ -142,6 +142,8 @@
       '<div class="rdp-overlay" id="rdPortalInviteModal"><form class="rdp-modal" id="rdPortalInviteForm">',
       '<h2>Create Client & Agreement</h2><p class="rdp-hint">Create a client invitation with a designed, two-page Royal Digital content plan and terms & conditions PDF. During testing, the invitation uses this preview environment.</p>',
       '<div class="rdp-section"><h3>01 · CLIENT DETAILS</h3><div class="rdp-grid">',
+      '<div class="rdp-field full"><label for="rdRecordMode">Agreement For *</label><select id="rdRecordMode"><option value="new">New Client</option><option value="existing">Existing Client</option></select></div>',
+      '<div class="rdp-field full" id="rdExistingClientWrap" style="display:none"><label for="rdExistingClient">Select Existing Client *</label><select id="rdExistingClient"><option value="">Select a client</option></select><div class="rdp-note">Select any existing client. Their profile/login will be reused and a separate new agreement will be created.</div></div>',
       '<div class="rdp-field full"><label for="rdClientType">Client Type *</label><select id="rdClientType"><option value="single">Single</option><option value="multiple">Multiple (Parent + Child Outlets)</option></select><div class="rdp-note">Multiple lets you list outlets covered by this parent agreement. You can map them later from Our Clients.</div></div>',
       '<div class="rdp-field"><label for="rdBusiness">Business / Client Name *</label><input id="rdBusiness" required maxlength="120" placeholder="e.g. Hotel Town Palace"></div>',
       '<div class="rdp-field"><label for="rdContact">Contact Person *</label><input id="rdContact" required maxlength="100" placeholder="Full name"></div>',
@@ -163,8 +165,8 @@
       '<div class="rdp-field full"><label for="rdPackageLabel">Package / Plan Name</label><input id="rdPackageLabel" maxlength="100" placeholder="e.g. Monthly Content Plan"></div>',
       '</div></div>',
       '<div class="rdp-section"><h3>03 · CONTENT PLAN DETAILS</h3><div class="rdp-grid">',
-      '<div class="rdp-field full"><label>Video Content – Reel-wise Details</label><div class="rdp-note">Har reel ke liye alag title aur description bharo. PDF mein Reel 01, Reel 02… separate rows mein aayega.</div><div id="rdVideoItems"></div></div>',
-      '<div class="rdp-field full"><label>Creative Posts – Post-wise Details</label><div class="rdp-note">Har creative post ke liye alag title aur description bharo. PDF mein Post 01, Post 02… separate rows mein aayega.</div><div id="rdPostItems"></div></div>',
+      '<div class="rdp-field full"><label for="rdVideoDetailMode">Video Details *</label><select id="rdVideoDetailMode"><option value="required">Required – Add reel-wise details</option><option value="not_required">Not Required – As per mutual requirements</option></select><div class="rdp-note">Not Required select karne par agreement mein automatically “As per mutual requirements” aayega.</div><div id="rdVideoItems"></div></div>',
+      '<div class="rdp-field full"><label for="rdPostDetailMode">Creative Post Details *</label><select id="rdPostDetailMode"><option value="required">Required – Add post-wise details</option><option value="not_required">Not Required – As per mutual requirements</option></select><div class="rdp-note">Not Required select karne par agreement mein automatically “As per mutual requirements” aayega.</div><div id="rdPostItems"></div></div>',
       '<div class="rdp-field full"><label>Campaign Objectives – Editable defaults</label><div class="rdp-note">The four objectives below are pre-filled from your Hotel Town Palace reference. Edit the wording for each client category (restaurant, hospital, hotel, etc.).</div><div id="rdObjectiveItems"></div><button type="button" class="rdp-mini-button" id="rdAddObjective">+ Add Objective</button><div class="rdp-note">Up to 6 objectives. Remove any line that does not suit the client. The final text appears on Page 1.</div></div>',
       '<div class="rdp-field full"><label for="rdNotes">Additional Notes (optional)</label><textarea id="rdNotes" placeholder="Any extra inclusions, campaign notes or client-specific details..."></textarea></div>',
       '</div></div>',
@@ -178,6 +180,9 @@
       '</div></section></div>'
     ].join('');
     document.body.insertAdjacentHTML('beforeend',markup);
+    document.getElementById('rdRecordMode').addEventListener('change',()=>toggleRecordMode());
+    document.getElementById('rdExistingClient').addEventListener('change',event=>fillExistingClient(event.target.value));
+    ['rdVideoDetailMode','rdPostDetailMode'].forEach(id=>document.getElementById(id).addEventListener('change',()=>toggleDetailRows()));
     document.getElementById('rdClientType').addEventListener('change',event=>{
       document.getElementById('rdChildOutletsSection').style.display=event.target.value==='multiple'?'block':'none';
     });
@@ -218,6 +223,34 @@
       try{await navigator.clipboard.writeText(input.value);say('Invitation link copied.');}
       catch(_){input.focus();input.select();say('Select and copy the invitation link above.');}
     });
+  }
+  function toggleRecordMode(){
+    const existing=document.getElementById('rdRecordMode').value==='existing';
+    document.getElementById('rdExistingClientWrap').style.display=existing?'block':'none';
+    ['rdBusiness','rdContact','rdEmail','rdPhone'].forEach(id=>{const el=document.getElementById(id);el.readOnly=existing;});
+    if(!existing){document.getElementById('rdExistingClient').value='';}
+    else populateExistingClientOptions();
+  }
+  function populateExistingClientOptions(){
+    const select=document.getElementById('rdExistingClient');
+    const current=select.value;
+    select.innerHTML='<option value="">Select a client</option>'+Array.from(clientRecords.values()).sort((a,b)=>String(a.business_name||'').localeCompare(String(b.business_name||''))).map(c=>'<option value="'+esc(c.id)+'">'+esc(c.business_name)+' · '+esc(c.email)+'</option>').join('');
+    if(current&&clientRecords.has(current))select.value=current;
+  }
+  function fillExistingClient(id){
+    const c=clientRecords.get(id);if(!c)return;
+    document.getElementById('rdBusiness').value=c.business_name||'';
+    document.getElementById('rdContact').value=c.contact_name||'';
+    document.getElementById('rdEmail').value=c.email||'';
+    document.getElementById('rdPhone').value=c.phone||'';
+    document.getElementById('rdAddress').value=c.address||'';
+    document.getElementById('rdInstagram').value=c.instagram_handle||'';
+  }
+  function toggleDetailRows(){
+    const video=document.getElementById('rdVideoDetailMode').value==='required';
+    const post=document.getElementById('rdPostDetailMode').value==='required';
+    document.getElementById('rdVideoItems').style.display=video?'block':'none';
+    document.getElementById('rdPostItems').style.display=post?'block':'none';
   }
   function hidePortalModal(id){const m=document.getElementById(id);if(m)m.classList.remove('show');}
   function showPortalModal(id){const m=document.getElementById(id);if(m)m.classList.add('show');}
@@ -296,6 +329,8 @@
     const preset=document.getElementById('rdPreset');
     preset.innerHTML='<option value="custom">Custom Monthly Content Plan</option>'+portalPackages.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+' · ₹'+Number(p.starting_price||0).toLocaleString('en-IN')+'</option>').join('');
     const form=document.getElementById('rdPortalInviteForm');form.reset();
+    document.getElementById('rdRecordMode').value='new';toggleRecordMode();
+    document.getElementById('rdVideoDetailMode').value='required';document.getElementById('rdPostDetailMode').value='required';toggleDetailRows();
     document.getElementById('rdClientType').value='single';
     document.getElementById('rdChildOutlets').value='';
     document.getElementById('rdChildOutletsSection').style.display='none';
@@ -342,9 +377,12 @@
       document.getElementById('rdPosts').value=String(Number(plan.postsCount??6));
       document.getElementById('rdFee').value=String(plan.fee??client.package_price??'');
       document.getElementById('rdPackageLabel').value=plan.packageName||client.package_name||'Monthly Content Plan';
-      populatePlanRows('video',plan.videoConcepts||[],Number(plan.reelsCount??4));
-      populatePlanRows('post',plan.postConcepts||[],Number(plan.postsCount??6));
-        setObjectives(plan.objectives);
+      document.getElementById('rdVideoDetailMode').value=plan.videoDetailMode==='not_required'?'not_required':'required';
+      document.getElementById('rdPostDetailMode').value=plan.postDetailMode==='not_required'?'not_required':'required';
+      toggleDetailRows();
+      populatePlanRows('video',plan.videoDetailMode==='not_required'?[]:(plan.videoConcepts||[]),Number(plan.reelsCount??4));
+      populatePlanRows('post',plan.postDetailMode==='not_required'?[]:(plan.postConcepts||[]),Number(plan.postsCount??6));
+      setObjectives(plan.objectives);
       document.getElementById('rdNotes').value=plan.notes||'';
       document.getElementById('rdMonth').disabled=billing!=='monthly';
       document.getElementById('rdYear').disabled=billing!=='monthly';
@@ -388,8 +426,10 @@
       const selectedId=document.getElementById('rdPreset').value;
       const pkg=selectedId==='custom'?null:portalPackages.find(x=>String(x.id)===String(selectedId));
       const packageName=document.getElementById('rdPackageLabel').value.trim()||(pkg?pkg.name:'Monthly Content Plan');
-      const videoConcepts=collectPlanRows('video');
-      const postConcepts=collectPlanRows('post');
+      const videoDetailMode=document.getElementById('rdVideoDetailMode').value;
+      const postDetailMode=document.getElementById('rdPostDetailMode').value;
+      const videoConcepts=videoDetailMode==='not_required'?(reelsCount?['As per mutual requirements']:[]):collectPlanRows('video');
+      const postConcepts=postDetailMode==='not_required'?(postsCount?['As per mutual requirements']:[]):collectPlanRows('post');
       const objectives=collectObjectives();
       if(!objectives.length)throw new Error('Add at least one Campaign Objective. It will appear on Page 1.');
       const notes=document.getElementById('rdNotes').value.trim(),address=document.getElementById('rdAddress').value.trim(),instagram=document.getElementById('rdInstagram').value.trim();
@@ -408,7 +448,7 @@
       const dateOnly=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
       const plan={
         schema:'rd-monthly-content-plan-v1',clientType,childOutlets:clientType==='multiple'?childOutlets:[],packageName,month:MONTHS[monthIndex],year,monthLabel,billingFrequency,
-        reelsCount,postsCount,fee,videoConcepts,postConcepts,objectives,notes,
+        reelsCount,postsCount,fee,videoDetailMode,postDetailMode,videoConcepts,postConcepts,objectives,notes,
         serviceStartDate:billingFrequency==='monthly'?dateOnly(firstDate):null,
         serviceEndDate:billingFrequency==='monthly'?dateOnly(lastDate):null
       };
@@ -430,8 +470,12 @@
         say('Updated the existing agreement '+update.data.agreement_number+' for '+email+'. Same client login retained; no new invitation was created.');
         return;
       }
-      say('Creating client and agreement invitation…');
+      const recordMode=document.getElementById('rdRecordMode').value;
+      const existingPortalClientId=recordMode==='existing'?document.getElementById('rdExistingClient').value:null;
+      if(recordMode==='existing'&&!existingPortalClientId)throw new Error('Select an existing client first.');
+      say(recordMode==='existing'?'Creating a new agreement for the existing client…':'Creating client and agreement invitation…');
       const result=await db.functions.invoke('create-client-invite',{body:{
+        existing_portal_client_id:existingPortalClientId,
         client:{business_name:business,contact_name:contact,email,phone,address,instagram_handle:instagram,package_name:packageName,package_price:fee,package_frequency:billingFrequency,package_details:{deliverables:['Video Content (Reels): '+reelsCount,'Creative Posts: '+postsCount,...videoConcepts,...postConcepts],plan}},
         agreement:{title:'Royal Digital Month Content Plan & Service Agreement',plan},
         portal_origin:location.origin
@@ -439,7 +483,7 @@
       if(result.error)throw result.error;
       const data=result.data;
       if(!data||!data.success||!data.invite_url)throw new Error(data&&data.error?data.error:'Invitation link was not created.');
-      if(branchRows.length){
+      if(branchRows.length&&recordMode==='new'){
         const parent=await db.from('portal_clients').select('id').eq('email',email).single();
         if(parent.error||!parent.data)throw new Error('Invitation created, but the parent client could not be located to save branch locations: '+(parent.error?.message||'Client not found.'));
         const savedBranches=await db.from('client_branches').insert(branchRows.map(x=>({...x,portal_client_id:parent.data.id})));

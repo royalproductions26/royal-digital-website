@@ -38,9 +38,13 @@ Deno.serve(async(req:Request)=>{
    const childOutlets=cleanLines(input.childOutlets,100);
    if(clientType==='multiple'&&childOutlets.length===0)return json({error:'Add at least one child outlet for a Multiple client.'},400);
    if(new Set(childOutlets.map((item:string)=>item.toLowerCase())).size!==childOutlets.length)return json({error:'Child outlet names must be unique.'},400);
-   plan={schema:'rd-monthly-content-plan-v1',clientType,childOutlets,packageName:String(input.packageName||'Monthly Content Plan').trim().slice(0,100),month:String(input.month||'').trim(),year:Number(input.year)||null,monthLabel:String(input.monthLabel||'').trim(),billingFrequency,reelsCount,postsCount,fee,videoConcepts:cleanLines(input.videoConcepts),postConcepts:cleanLines(input.postConcepts),objectives:cleanLines(input.objectives,8),notes:String(input.notes||'').trim().slice(0,2000),serviceStartDate:input.serviceStartDate||null,serviceEndDate:input.serviceEndDate||null};
-   if(plan.videoConcepts.length!==reelsCount)return json({error:'Please add a title for every selected reel.'},400);
-   if(plan.postConcepts.length!==postsCount)return json({error:'Please add a title for every selected creative post.'},400);
+   const videoDetailMode=input.videoDetailMode==='not_required'?'not_required':'required';
+   const postDetailMode=input.postDetailMode==='not_required'?'not_required':'required';
+   const videoConcepts=videoDetailMode==='not_required'?(reelsCount?['As per mutual requirements']:[]):cleanLines(input.videoConcepts);
+   const postConcepts=postDetailMode==='not_required'?(postsCount?['As per mutual requirements']:[]):cleanLines(input.postConcepts);
+   plan={schema:'rd-monthly-content-plan-v1',clientType,childOutlets,packageName:String(input.packageName||'Monthly Content Plan').trim().slice(0,100),month:String(input.month||'').trim(),year:Number(input.year)||null,monthLabel:String(input.monthLabel||'').trim(),billingFrequency,reelsCount,postsCount,fee,videoDetailMode,postDetailMode,videoConcepts,postConcepts,objectives:cleanLines(input.objectives,8),notes:String(input.notes||'').trim().slice(0,2000),serviceStartDate:input.serviceStartDate||null,serviceEndDate:input.serviceEndDate||null};
+   if(videoDetailMode==='required'&&plan.videoConcepts.length!==reelsCount)return json({error:'Please add a title for every selected reel.'},400);
+   if(postDetailMode==='required'&&plan.postConcepts.length!==postsCount)return json({error:'Please add a title for every selected creative post.'},400);
    if(plan.objectives.length===0)return json({error:'Add at least one campaign objective. It will appear on Page 1.'},400);
    if(plan.videoConcepts.some((item:string)=>item.length>370))return json({error:'A reel title or description is too long.'},400);
    if(plan.postConcepts.some((item:string)=>item.length>370))return json({error:'A post title or description is too long.'},400);
@@ -58,8 +62,18 @@ Deno.serve(async(req:Request)=>{
  if(!business||!contact||!email||!phone||(!isStructuredPlan&&!terms))return json({error:'Business, contact, email, mobile and agreement terms are required.'},400);
  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return json({error:'Enter a valid email.'},400);
  if(terms.length>60000)return json({error:'Agreement text is too long.'},400);
- const {data:existing}=await admin.from('portal_clients').select('id').eq('email',email).maybeSingle();
- if(existing)return json({error:'This email already has a portal client record. Reuse that client or renew its invitation.'},409);
+ const existingClientId=String(body?.existing_portal_client_id||'').trim();
+ let existingClient:any=null;
+ if(existingClientId){
+   const {data,error}=await admin.from('portal_clients').select('id,business_name,contact_name,email,phone,address,instagram_handle,status').eq('id',existingClientId).maybeSingle();
+   if(error||!data)return json({error:'The selected existing client could not be found.'},404);
+   existingClient=data;
+   if(String(existingClient.email||'').toLowerCase()!==email)return json({error:'The selected client email does not match the agreement email.'},400);
+   if(existingClient.status==='closed')return json({error:'This client is closed. Reopen the client before creating a new agreement.'},400);
+ }else{
+   const {data:duplicate}=await admin.from('portal_clients').select('id').eq('email',email).maybeSingle();
+   if(duplicate)return json({error:'This email already has a portal client record. Choose Existing Client to create another agreement.'},409);
+ }
  const packageData=plan?{
    package_name:plan.packageName,package_price:plan.fee,package_frequency:plan.billingFrequency,
    package_details:{deliverables:['Video Content (Reels): '+plan.reelsCount,'Creative Posts: '+plan.postsCount,...plan.videoConcepts,...plan.postConcepts],plan},
@@ -67,13 +81,27 @@ Deno.serve(async(req:Request)=>{
  }:{
    package_name:String(c.package_name||''),package_price:c.package_price??null,package_frequency:String(c.package_frequency||'monthly'),package_details:c.package_details||{},service_start_date:c.service_start_date||null,service_end_date:c.service_end_date||null
  };
- const {data:client,error:clientError}=await admin.from('portal_clients').insert({
-   business_name:business,contact_name:contact,email,phone,address:c.address||null,instagram_handle:c.instagram_handle||null,
-   package_name:packageData.package_name||null,package_price:packageData.package_price,package_frequency:packageData.package_frequency,
-   package_details:packageData.package_details,service_start_date:packageData.service_start_date,service_end_date:packageData.service_end_date,
-   status:'invited',created_by:user.id
- }).select('id').single();
- if(clientError||!client)return json({error:clientError?.message||'Could not create client.'},400);
+ let client:any=existingClient;
+ let createdNewClient=false;
+ if(existingClient){
+   const {data:updatedClient,error:clientUpdateError}=await admin.from('portal_clients').update({
+     business_name:business,contact_name:contact,phone,address:c.address||null,instagram_handle:c.instagram_handle||null,
+     package_name:packageData.package_name||null,package_price:packageData.package_price,package_frequency:packageData.package_frequency,
+     package_details:packageData.package_details,service_start_date:packageData.service_start_date,service_end_date:packageData.service_end_date,
+     status:existingClient.status==='active'?'active':'invited',updated_at:new Date().toISOString()
+   }).eq('id',existingClient.id).select('id').single();
+   if(clientUpdateError||!updatedClient)return json({error:clientUpdateError?.message||'Could not update the selected client profile.'},400);
+   client=updatedClient;
+ }else{
+   const {data:newClient,error:clientError}=await admin.from('portal_clients').insert({
+     business_name:business,contact_name:contact,email,phone,address:c.address||null,instagram_handle:c.instagram_handle||null,
+     package_name:packageData.package_name||null,package_price:packageData.package_price,package_frequency:packageData.package_frequency,
+     package_details:packageData.package_details,service_start_date:packageData.service_start_date,service_end_date:packageData.service_end_date,
+     status:'invited',created_by:user.id
+   }).select('id').single();
+   if(clientError||!newClient)return json({error:clientError?.message||'Could not create client.'},400);
+   client=newClient;createdNewClient=true;
+ }
  const number='RD-'+new Date().getFullYear()+'-'+crypto.randomUUID().slice(0,8).toUpperCase();
  let snapshot:string;
  if(plan){
@@ -94,10 +122,10 @@ Deno.serve(async(req:Request)=>{
    client_name_snapshot:contact,client_email_snapshot:email,client_phone_snapshot:phone,
    package_snapshot:packageData,agreement_html_snapshot:snapshot,invited_at:new Date().toISOString(),created_by:user.id
  }).select('id').single();
- if(agreementError||!agreement){await admin.from('portal_clients').delete().eq('id',client.id);return json({error:agreementError?.message||'Could not create agreement.'},400);}
+ if(agreementError||!agreement){if(createdNewClient)await admin.from('portal_clients').delete().eq('id',client.id);return json({error:agreementError?.message||'Could not create agreement.'},400);}
  const inviteToken=token(),expires=new Date(Date.now()+7*86400000).toISOString();
  const {error:inviteError}=await admin.from('client_invites').insert({portal_client_id:client.id,agreement_id:agreement.id,invite_email:email,token_hash:await hash(inviteToken),expires_at:expires,created_by:user.id});
- if(inviteError){await admin.from('client_agreements').delete().eq('id',agreement.id);await admin.from('portal_clients').delete().eq('id',client.id);return json({error:inviteError.message},400);}
+ if(inviteError){await admin.from('client_agreements').delete().eq('id',agreement.id);if(createdNewClient)await admin.from('portal_clients').delete().eq('id',client.id);return json({error:inviteError.message},400);}
  await admin.from('client_agreement_events').insert([{agreement_id:agreement.id,event_type:'created',actor_user_id:user.id},{agreement_id:agreement.id,event_type:'invited',actor_user_id:user.id,event_details:{expires_at:expires}}]);
  const configuredRoot=new URL(Deno.env.get('CLIENT_PORTAL_URL')||'https://www.royaldigitalindia.com');
  configuredRoot.pathname='/client';configuredRoot.search='';configuredRoot.hash='';
