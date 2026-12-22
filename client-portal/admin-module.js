@@ -257,8 +257,12 @@
   function toggleDetailRows(){
     const video=document.getElementById('rdVideoDetailMode').value==='required';
     const post=document.getElementById('rdPostDetailMode').value==='required';
-    document.getElementById('rdVideoItems').style.display=video?'block':'none';
-    document.getElementById('rdPostItems').style.display=post?'block':'none';
+    const videoHost=document.getElementById('rdVideoItems');
+    const postHost=document.getElementById('rdPostItems');
+    videoHost.style.display=video?'block':'none';
+    postHost.style.display=post?'block':'none';
+    videoHost.querySelectorAll('.rdp-plan-title').forEach(input=>{input.required=video;});
+    postHost.querySelectorAll('.rdp-plan-title').forEach(input=>{input.required=post;});
   }
   function hidePortalModal(id){const m=document.getElementById(id);if(m)m.classList.remove('show');}
   function showPortalModal(id){const m=document.getElementById(id);if(m)m.classList.add('show');}
@@ -272,6 +276,7 @@
       description:row.querySelector('.rdp-plan-description')?.value||''
     }));
     const noun=isVideo?'Reel':'Post';
+    const detailsRequired=document.getElementById(isVideo?'rdVideoDetailMode':'rdPostDetailMode').value==='required';
     const safeCount=Math.max(0,Math.min(15,Number(count)||0));
     host.innerHTML='';
     for(let i=0;i<safeCount;i++){
@@ -280,7 +285,7 @@
         '<div class="rdp-plan-entry" data-plan-index="'+i+'">'+
           '<div class="rdp-entry-head">'+noun.toUpperCase()+' '+String(i+1).padStart(2,'0')+'</div>'+
           '<div class="rdp-grid">'+
-            '<div class="rdp-field"><label>'+noun+' '+(i+1)+' Title *</label><input class="rdp-plan-title" required maxlength="120" value="'+esc(title)+'" placeholder="Enter '+noun.toLowerCase()+' title"></div>'+
+            '<div class="rdp-field"><label>'+noun+' '+(i+1)+' Title *</label><input class="rdp-plan-title"'+(detailsRequired?' required':'')+' maxlength="120" value="'+esc(title)+'" placeholder="Enter '+noun.toLowerCase()+' title"></div>'+
             '<div class="rdp-field"><label>'+noun+' '+(i+1)+' Description</label><input class="rdp-plan-description" maxlength="240" value="'+esc(description)+'" placeholder="Describe this '+noun.toLowerCase()+'"></div>'+
           '</div>'+
         '</div>');
